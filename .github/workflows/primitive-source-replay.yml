@@ -76,7 +76,12 @@ jobs:
           python3 - <<'PY'
           import json, os
           from pathlib import Path
-          for path in (Path(os.environ["RUNNER_TEMP"]) / "gecko-crashes").glob("*.extra"):
+          directory = Path(os.environ["RUNNER_TEMP"]) / "gecko-crashes"
+          import re
+          for dump in directory.glob("*.dmp"):
+              paths = sorted({p.decode("ascii") for p in re.findall(rb"[A-Za-z0-9_/.-]{5,200}\.rs\b", dump.read_bytes())})
+              print("Rust call-site paths in crash stacks:", paths[:120])
+          for path in directory.glob("*.extra"):
               data = json.loads(path.read_text())
               print("Driver crash annotations", {k: data[k] for k in ("MozCrashReason", "ProcessType", "Notes", "StartupCrash", "GraphicsCriticalError", "OOMAllocationSize") if k in data})
           PY
@@ -109,3 +114,15 @@ jobs:
           temporary.replace(target)
           PY
           xvfb-run -a python3 "$GITHUB_WORKSPACE/scripts/tests/primitive_zen_preview.py" "$RUNNER_TEMP/package/unpacked/zen/zen"
+      - name: Exercise a windowed X11 browser for comparison
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          test = Path("scripts/tests/primitive_zen_preview.py").read_text()
+          flag = '"args": ["-headless"]'
+          assert test.count(flag) == 1
+          (Path(os.environ["RUNNER_TEMP"]) / "windowed-acceptance.py").write_text(test.replace(flag, '"args": []'))
+          PY
+          xvfb-run -a python3 "$RUNNER_TEMP/windowed-acceptance.py" "$RUNNER_TEMP/package/unpacked/zen/zen"
