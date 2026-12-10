@@ -2,9 +2,21 @@
 
 The Windows x86-64 and Linux x86-64 developer previews combine this fork's workspace shell with Zen 1.22b (Firefox 155.0.1). A saved page opens in an ordinary web tab. Private windows keep notes and workspace state in memory. CI launched the native toolbar and Notes, opened a local web page and tested note isolation across two real private windows. [Native test and preview download](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48474210759)
 
-On Windows x86-64, extract the ZIP and run `Start-Primitive.cmd`. The launcher uses a dedicated preview profile under `%LOCALAPPDATA%\Primitive\ZenPreview`. Windows CI activated the toolbar, switched through seven panels, saved a note, staged a question, navigated to a web page and checked isolation across private windows. [Windows preview ZIP](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48474210828/artifacts/16368060054)
+On Windows x86-64, extract the ZIP and run `Start-Primitive.cmd`. The launcher uses a dedicated preview profile under `%LOCALAPPDATA%\Primitive\ZenPreview`. Windows CI activated the toolbar, switched through seven panels, saved a note, staged a question, navigated to a web page and checked isolation across private windows. [Windows preview ZIP](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48479594883/artifacts/16369157759)
 
 For Linux, extract the archive inside the downloaded artifact. On Linux x86-64, start an isolated preview with `./zen/zen -no-remote -profile "$(mktemp -d)"`. The Actions source-build job also compiles the fork with an opt-in size profile. Its own artifact and test results are tracked in the build run. [Source build](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/workflows/primitive-browser-build.yml)
+
+## Installed Windows footprint
+
+The 62 regular files in the extracted Windows x86-64 `zen` directory total 434,322,114 logical bytes. On NTFS, with the browser closed, run `./Compact-Primitive.ps1 -Mode LZX` in PowerShell from the preview directory. `-Mode Expand` restores the original storage. The launcher and browser profile are outside the compressed directory.
+
+| NTFS mode | Stored file bytes | Stored xul.dll bytes | Apply seconds | Expand seconds |
+| --- | ---: | ---: | ---: | ---: |
+| Original | 434,322,114 | 173,718,384 | | |
+| XPRESS8K | 218,671,263 | 95,670,272 | 3.494 | 4.339 |
+| LZX | 165,846,763 | 72,347,648 | 22.010 | 4.227 |
+
+Both modes ran the native toolbar, ordinary navigation and two-private-window test while compressed. All files had their original SHA-256 and size after expansion. The measurement sums the Windows compressed-file-size API for these regular files. Volume metadata, profile storage, working memory and energy were outside the measurement. [Measurement](measurements/zen-1.22b-windows-ntfs.json) · [Per-file observations](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48479594883/artifacts/16370295458)
 
 ## Measured Firefox bytes
 
