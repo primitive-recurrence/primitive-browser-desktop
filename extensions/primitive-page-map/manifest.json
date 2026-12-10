@@ -9,7 +9,8 @@
   ],
   "action": {
     "default_title": "Read this page with Primitive",
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_area": "navbar"
   },
   "commands": {
     "_execute_action": {

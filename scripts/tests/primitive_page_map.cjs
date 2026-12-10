@@ -66,9 +66,9 @@ function keys(...inputs) {
   execFileSync("xdotool", ["key", "--clearmodifiers", "--delay", "90", ...inputs]);
 }
 
-async function useToolbar(url, currentUrl) {
+async function useToolbar(url, currentUrl, open = () => keys("alt+shift+y")) {
   // The native shortcut grants activeTab. Read the popup's readonly JSON field.
-  keys("alt+shift+y");
+  await open();
   await delay(1500);
   keys("Tab", "Tab", "ctrl+a", "ctrl+c");
   const map = await waitFor(() => {
@@ -101,7 +101,7 @@ async function chromiumAddon(root, url) {
 async function firefoxAddon(root, url) {
   const zip = path.join(root, "page-map.xpi");
   execFileSync("zip", ["-q", zip, "manifest.json", "observe.js", "popup.js", "popup.html", "popup.css"], { cwd: extension });
-  const driver = spawn("geckodriver", ["--host", "127.0.0.1", "--port", "4444"], { stdio: "inherit" });
+  const driver = spawn("geckodriver", ["--host", "127.0.0.1", "--port", "4444", "--allow-system-access"], { stdio: "inherit" });
   let session;
   async function request(method, endpoint, body) {
     const response = await fetch("http://127.0.0.1:4444" + endpoint, {
@@ -122,7 +122,19 @@ async function firefoxAddon(root, url) {
     session = "/session/" + value.sessionId;
     await request("POST", session + "/moz/addon/install", { path: zip, temporary: true });
     await request("POST", session + "/url", { url });
-    await useToolbar(url, () => request("GET", session + "/url"));
+    await useToolbar(url, () => request("GET", session + "/url"), async () => {
+      // Use the actual Firefox toolbar button in this disposable test profile.
+      await request("POST", session + "/moz/context", { context: "chrome" });
+      try {
+        const button = await waitFor(() => request("POST", session + "/element", {
+          using: "css selector", value: "#page-map_primitive_invalid-browser-action",
+        }), item => Boolean(item));
+        const key = "element-6066-11e4-a52e-4f735466cecf";
+        await request("POST", session + "/element/" + button[key] + "/click", {});
+      } finally {
+        await request("POST", session + "/moz/context", { context: "content" });
+      }
+    });
     console.log("Firefox", value.capabilities.browserVersion, "installed add-on: native toolbar, capture and follow passed");
   } finally {
     if (session) {
