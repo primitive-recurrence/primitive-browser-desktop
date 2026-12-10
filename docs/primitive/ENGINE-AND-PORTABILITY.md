@@ -1,10 +1,10 @@
 # Engine choices for Primitive Browser
 
-The Windows x86-64 and Linux x86-64 developer previews combine this fork's workspace shell with Zen 1.22b (Firefox 155.0.1). A saved page opens in an ordinary web tab. Private windows keep notes and workspace state in memory. CI launched the native toolbar and Notes, opened a local web page and tested note isolation across two real private windows. [Native test and preview download](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48470020137)
+The Windows x86-64 and Linux x86-64 developer previews combine this fork's workspace shell with Zen 1.22b (Firefox 155.0.1). A saved page opens in an ordinary web tab. Private windows keep notes and workspace state in memory. CI launched the native toolbar and Notes, opened a local web page and tested note isolation across two real private windows. [Native test and preview download](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48472728281)
 
-On Windows x86-64, extract the ZIP and run `Start-Primitive.cmd`. The launcher uses a dedicated preview profile under `%LOCALAPPDATA%\Primitive\ZenPreview`. Windows CI exercised the toolbar, Notes, navigation and private-window checks on the packaged browser. [Windows preview ZIP](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48470690290/artifacts/16364834157)
+On Windows x86-64, extract the ZIP and run `Start-Primitive.cmd`. The launcher uses a dedicated preview profile under `%LOCALAPPDATA%\Primitive\ZenPreview`. Windows CI activated the toolbar, switched through seven panels, saved a note, staged a question, navigated to a web page and checked isolation across private windows. [Windows preview ZIP](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48472728211/artifacts/16366486740)
 
-For Linux, extract the archive inside the downloaded artifact. On Linux x86-64, start an isolated preview with `./zen/zen -no-remote -profile "$(mktemp -d)"`. The Actions source-build job also compiles the fork with an opt-in size profile. Its own artifact and test results are tracked in the build run. [Source build](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48466280520)
+For Linux, extract the archive inside the downloaded artifact. On Linux x86-64, start an isolated preview with `./zen/zen -no-remote -profile "$(mktemp -d)"`. The Actions source-build job also compiles the fork with an opt-in size profile. Its own artifact and test results are tracked in the build run. [Source build](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48472728275)
 
 ## Measured Firefox bytes
 
@@ -20,21 +20,21 @@ The x86 filter saved 271,872 bytes over regular XZ. GNU `--strip-debug` and `--s
 
 ## Full Linux package
 
-The launched preview contains 412,087,510 regular-file bytes, including a 194,953,872-byte Zen engine library. The complete tar was encoded three ways and hashed again after each decode. Two independent package builds varied in archive metadata, so each comparison uses its own original tar.
+The current preview contains 412,087,563 regular-file bytes, including a 194,953,872-byte Zen engine library. The complete tar was encoded three ways and hashed after each decode. The earlier previews and the toolbar-fixed preview each use their own input tar.
 
-| Linux package | First build transfer bytes | Second build transfer bytes |
-| --- | ---: | ---: |
-| Original packaged XZ | 113,295,568 | 112,761,384 |
-| Single-stream XZ6 | 112,365,180 | 112,206,408 |
-| x86-filtered single-stream XZ9 | 108,905,816 | 108,932,888 |
+| Linux package | First preview bytes | Second preview bytes | Toolbar-fixed preview bytes |
+| --- | ---: | ---: | ---: |
+| Original packaged XZ | 113,295,568 | 112,761,384 | 113,295,368 |
+| Single-stream XZ6 | 112,365,180 | 112,206,408 | 112,363,660 |
+| x86-filtered single-stream XZ9 | 108,905,816 | 108,932,888 | 108,910,276 |
 
-The compact archive saved 3.83–4.39 MB against the corresponding packaged baseline. The installed files and native functionality are identical within each matched build. [Compact Linux download](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48470690201/artifacts/16367006063) · [Both receipts with hash and timing](measurements/zen-1.22b-linux-preview.json)
+The compact archive saved 3.83–4.39 MB against the corresponding packaged baseline. The installed files and native functionality are identical within each matched build. [Compact Linux download](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48472728281/artifacts/16366208842) · [All receipts with hashes and timings](measurements/zen-1.22b-linux-preview.json)
 
 ## What the navigator can see
 
 The Page Map toolbar action captures the active top-level web page after a user gesture. It returns headings and numbered link destinations with query strings and fragments intact. The limits are 4,096 visited elements, 32 headings and 128 links. A partial flag reports truncation. A device API name means the browser exposes that interface. Selecting an actual device follows the host browser's permission flow.
 
-The same observation tests passed in Chromium 159, Firefox 159 and WebKit 27.2. Installed add-ons captured a page and followed its numbered link in Chromium 159 and Firefox 161. Safari app packaging, Safari extensions, attached devices, subframes, forms and arbitrary third-party extensions have separate coverage requirements. The Ask surface currently stages a question with its page context. [Extension source](../../extensions/primitive-page-map) · [Installed add-on tests and ZIP](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48469853196)
+The same observation tests passed in Chromium 159, Firefox 159 and WebKit 27.2. Installed add-ons captured a page and followed its numbered link in Chromium 159 and Firefox 161. Safari app packaging, Safari extensions, attached devices, subframes, forms and arbitrary third-party extensions have separate coverage requirements. The Ask surface currently stages a question with its page context. [Extension source](../../extensions/primitive-page-map) · [Installed add-on tests and ZIP](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48470880850)
 
 ## Engine and protocol choices
 

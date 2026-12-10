@@ -71,6 +71,44 @@
           "tar_sha256": "5edb4baaea947c12d49d70aa110ffa36d56672f69f0b204d4c00dc31c3eef2fe"
         }
       ]
+    },
+    {
+      "run_url": "https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48472728281",
+      "schema": "primitive.zen-package-size/1",
+      "source": "primitive-zen-preview-linux-x86_64.tar.xz",
+      "measurement_scope": "Complete developer preview. All candidates restore the same tar.",
+      "regular_file_bytes": 412087563,
+      "libxul_bytes": 194953872,
+      "tar_bytes": 412129280,
+      "selected": "x86-single-xz9",
+      "package_sha256": "8ebebf46745a15b2568cd33de5e89608b259c94876d4d2f4e5e695bfebdbe84e",
+      "whole_system_joules": null,
+      "passes": [
+        {
+          "method": "packaged-xz",
+          "encoded_bytes": 113295368,
+          "encode_ns": null,
+          "encode_cpu_package_counters": [],
+          "decode_and_hash_ns": 6114481200,
+          "tar_sha256": "5d5d391577a1bdd09c75811789e0567c087c7bf0fb0c819e4791d0b3990c3dd9"
+        },
+        {
+          "method": "single-xz6",
+          "encoded_bytes": 112363660,
+          "encode_ns": 166481207792,
+          "encode_cpu_package_counters": [],
+          "decode_and_hash_ns": 6073961565,
+          "tar_sha256": "5d5d391577a1bdd09c75811789e0567c087c7bf0fb0c819e4791d0b3990c3dd9"
+        },
+        {
+          "method": "x86-single-xz9",
+          "encoded_bytes": 108910276,
+          "encode_ns": 208591703664,
+          "encode_cpu_package_counters": [],
+          "decode_and_hash_ns": 6400902427,
+          "tar_sha256": "5d5d391577a1bdd09c75811789e0567c087c7bf0fb0c819e4791d0b3990c3dd9"
+        }
+      ]
     }
   ]
 }

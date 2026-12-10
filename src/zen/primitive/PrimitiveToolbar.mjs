@@ -46,7 +46,7 @@ function registerPrimitiveWidget() {
         label: "Primitive",
         tooltiptext: "Primitive — browser workspace",
         onCommand(event) {
-          const owner = event.target.ownerDocument.defaultView;
+          const owner = event.target.documentGlobal;
           owner.gPrimitiveShell?.togglePanel();
         },
       });
