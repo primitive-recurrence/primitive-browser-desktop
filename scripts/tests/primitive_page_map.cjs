@@ -131,8 +131,13 @@ async function firefoxAddon(root, url) {
       });
       if (!el) return null;
       const r = el.getBoundingClientRect();
-      return { x: window.mozInnerScreenX + r.x, y: window.mozInnerScreenY + r.y,
-               w: r.width, h: r.height };
+      const panel = el.closest("panel");
+      if (panel) {
+        const bounds = panel.getOuterScreenRect();
+        const local = panel.getBoundingClientRect();
+        return { x: bounds.x + r.x - local.x, y: bounds.y + r.y - local.y, w: r.width, h: r.height };
+      }
+      return { x: window.mozInnerScreenX + r.x, y: window.mozInnerScreenY + r.y, w: r.width, h: r.height };
     `);
     const click = (box, x, y) => execFileSync("xdotool", [
       "mousemove", String(Math.round(box.x + x * box.w)), String(Math.round(box.y + y * box.h)), "click", "1",
@@ -145,6 +150,7 @@ async function firefoxAddon(root, url) {
       box => box && box.h > 180);
     // Firefox keeps the popup in a separate remote browser. Focus the visible
     // JSON input there before copying, exactly as a desktop user would.
+    console.log("Firefox popup screen bounds", JSON.stringify(popup));
     click(popup, 0.4, 0.68);
     keys("ctrl+a", "ctrl+c");
     const map = await waitFor(() => JSON.parse(execFileSync("xclip",
@@ -155,6 +161,14 @@ async function firefoxAddon(root, url) {
     await request("POST", session + "/moz/context", { context: "content" });
     await waitFor(() => request("GET", session + "/url"), value => value === new URL("/layout", url).href);
     console.log("Firefox", value.capabilities.browserVersion, "installed add-on: native toolbar, capture and follow passed");
+  } catch (error) {
+    try {
+      const png = execFileSync("import", ["-window", "root", "-resize", "960x", "-colors", "128", "png:-"]);
+      console.log("Firefox test display PNG", png.toString("base64"));
+    } catch {
+      // ImageMagick is optional on developer machines.
+    }
+    throw error;
   } finally {
     if (session) {
       await request("DELETE", session).catch(() => {});
