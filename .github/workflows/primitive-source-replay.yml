@@ -1,5 +1,8 @@
 name: Replay a source-built Primitive browser
 on:
+  push:
+    branches: ['primitive/**']
+    paths: ['.github/workflows/primitive-source-replay.yml']
   workflow_dispatch:
     inputs:
       run_id:
@@ -10,17 +13,34 @@ permissions:
   actions: read
 jobs:
   launch:
+    strategy:
+      fail-fast: false
+      matrix:
+        graphics: [headless, mesa-x11]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Select the requested source package on this branch
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED: ${{ inputs.run_id }}
+        run: |
+          id="$REQUESTED"
+          if [ -z "$id" ]; then
+            id="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/artifacts" -f name=primitive-browser-v0.1-linux-x86_64 -f per_page=100 | jq -er --arg branch "$GITHUB_REF_NAME" 'first(.artifacts[] | select(.workflow_run.head_branch == $branch and (.expired | not))) | .workflow_run.id')"
+          fi
+          [[ "$id" =~ ^[0-9]+$ ]]
+          echo "run=$id" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           name: primitive-browser-v0.1-linux-x86_64
-          run-id: ${{ inputs.run_id }}
+          run-id: ${{ steps.build.outputs.run }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/package
       - name: Check the archive against its build receipt
+        id: unpack
         working-directory: ${{ runner.temp }}/package
         run: |
           python3 - <<'PY'
@@ -34,4 +54,29 @@ jobs:
               source.extractall(path="unpacked", filter="data")
           PY
       - name: Exercise the browser and private-window isolation
-        run: xvfb-run -a python3 scripts/tests/primitive_zen_preview.py "$RUNNER_TEMP/package/unpacked/zen/zen"
+        env:
+          GRAPHICS: ${{ matrix.graphics }}
+        run: |
+          args=()
+          if [ "$GRAPHICS" = mesa-x11 ]; then
+            export MOZ_WEBRENDER=1 LIBGL_ALWAYS_SOFTWARE=1
+            args+=(--mesa-x11)
+          fi
+          xvfb-run -a python3 scripts/tests/primitive_zen_preview.py "$RUNNER_TEMP/package/unpacked/zen/zen" "${args[@]}"
+      - name: Verify headless JavaScript-driven CSS paint
+        if: ${{ !cancelled() && matrix.graphics == 'headless' && steps.unpack.outcome == 'success' }}
+        env:
+          PYTHONPATH: ${{ github.workspace }}/scripts
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          import os
+          from primitive_strip_check import check_paint
+          browser = Path(os.environ["RUNNER_TEMP"]) / "package/unpacked/zen/zen"
+          with TemporaryDirectory() as location:
+              root = Path(location)
+              fixture = root / "paint.html"
+              fixture.write_text("<!doctype html><title>Primitive paint</title><script>document.documentElement.style.backgroundColor='rgb(37,121,203)'</script>")
+              print("PAINT_SHA256", check_paint(browser, root, "native", fixture))
+          PY
