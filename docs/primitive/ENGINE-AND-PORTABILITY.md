@@ -1,10 +1,26 @@
 # Engine choices for Primitive Browser
 
-The Windows x86-64 and Linux x86-64 developer previews combine this fork's workspace shell with Zen 1.22b (Firefox 155.0.1). A saved page opens in an ordinary web tab. Private windows keep notes and workspace state in memory. CI launched the native toolbar and Notes, opened a local web page and tested note isolation across two real private windows. [Native test and preview download](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48474210759)
+Primitive Browser uses Zen's Gecko desktop and a native workspace for notes, saved links and questions about the current page. Saved HTTP and HTTPS URLs open as ordinary web content. Each private window keeps its own workspace in memory.
 
-On Windows x86-64, extract the ZIP and run `Start-Primitive.cmd`. The launcher uses a dedicated preview profile under `%LOCALAPPDATA%\Primitive\ZenPreview`. Windows CI activated the toolbar, switched through seven panels, saved a note, staged a question, navigated to a web page and checked isolation across private windows. [Windows preview ZIP](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48479594883/artifacts/16369157759)
+## Run the developer preview
 
-For Linux, extract the archive inside the downloaded artifact. On Linux x86-64, start an isolated preview with `./zen/zen -no-remote -profile "$(mktemp -d)"`. The Actions source-build job also compiles the fork with an opt-in size profile. Its own artifact and test results are tracked in the build run. [Source build](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/workflows/primitive-browser-build.yml)
+The Windows x86-64 preview combines the fork's workspace with the released Zen 1.22b engine (Firefox 155.0.1). Extract the ZIP and run `Start-Primitive.cmd`. The launcher uses a dedicated preview profile under `%LOCALAPPDATA%\Primitive\ZenPreview`. Windows CI activated the toolbar, switched through seven panels, saved a note, staged a question, navigated to a web page and checked isolation across private windows. [Windows preview ZIP](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48479594883/artifacts/16369157759)
+
+The Linux x86-64 desktop was compiled from this fork's C++ and Rust source. Unzip the download, unpack `primitive-source-desktop-linux-x86_64.tar.xz`, enter `primitive-desktop` and run `./Start-Primitive`. For unattended use, `./Start-Primitive --virtual-display` starts Xvfb and requires the `xvfb-run` command on the host. Both forms accept a URL and use the same dedicated profile under `${XDG_CONFIG_HOME:-$HOME/.config}/primitive-zen-preview/Profile`. The desktop uses X11 and Mesa. The shipped launcher followed a link and verified its full destination and computed CSS. [Source-built Linux download](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48494931461/artifacts/16376801343) · [Launcher and package checks](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48494931461)
+
+## Compiled Linux engine and desktop
+
+The size-oriented build uses the release browser configuration with size optimization, installed stripping and disabled debug symbols. Its `zen/libxul.so` occupies 165,243,736 bytes and the complete underlying package has 319,157,834 regular-file bytes. The Zen 1.22b Linux release used for the separate reference build has a 194,953,872-byte library. The fork's library is 15.24% smaller in this comparison. Toolchain, build configuration and distribution inputs differ between these builds. [Source build and native tests](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48490939033) · [Source library measurements](measurements/primitive-source-linux-x86_64-final.json)
+
+The table uses the same 319,211,520-byte tar containing the compiled browser, launcher, desktop defaults and build receipts. Each compressed file decoded to the original tar SHA-256. Decode time includes hashing. The selected archive saved 3,833,140 bytes (4.05%) against two-thread XZ6. [Package measurements](measurements/primitive-source-desktop-linux-x86_64.json)
+
+| Complete desktop encoding | Transfer bytes | Encode seconds | Decode and hash seconds |
+| --- | ---: | ---: | ---: |
+| Two-thread XZ6 | 94,698,952 | 61.824 | 2.571 |
+| Single-stream XZ6 | 94,247,252 | 119.464 | 2.493 |
+| x86-filtered single-stream XZ9 | 90,865,812 | 148.063 | 2.732 |
+
+Mozilla's browser-chrome test passed all 12 assertions with zero unexpected results. The Mesa desktop also passed the toolbar, seven panels, HTTP navigation and note isolation across two private windows. Bare GeckoDriver headless startup failed in the separate hosted Linux replay. Use the launcher's virtual display for unattended navigation. Headless screenshot mode rendered the JavaScript-driven CSS fixture. The earlier renderer experiments and six settings trials remain in the measurements directory. The shipped source uses the upstream software renderer. [Independent renderer checks](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48494931455) · [Six settings trials](measurements/linux-headless-render-settings.json)
 
 ## Installed Windows footprint
 
@@ -36,17 +52,17 @@ The verified official Linux x86-64 en-US archive is 87,372,544 bytes. Its regula
 
 The x86 filter saved 271,872 bytes over regular XZ. GNU `--strip-debug` and `--strip-unneeded` each saved zero installed bytes. Both rewritten libraries launched Firefox, executed JavaScript and painted the same fixture. The hosted workers exposed no energy meter. [Transfer receipt](measurements/firefox-155.0.1-linux-x86_64.json) · [Strip receipt](measurements/firefox-155.0.1-linux-x86_64-strip.json)
 
-## Full Linux package
+## Linux reference package with Zen's release binary
 
-The current preview contains 412,087,560 regular-file bytes, including a 194,953,872-byte Zen engine library. The complete tar was encoded three ways and hashed after each decode. Each earlier preview also has its own input tar. The receipts retain every matched pass.
+The release-binary reference contains 412,087,560 regular-file bytes, including a 194,953,872-byte Zen engine library. The complete tar was encoded three ways and hashed after each decode. Each earlier preview also has its own input tar. The receipts retain every matched pass.
 
-| Linux package | Current preview transfer bytes |
+| Linux reference package | Transfer bytes |
 | --- | ---: |
 | Original packaged XZ | 112,758,224 |
 | Single-stream XZ6 | 112,221,648 |
 | x86-filtered single-stream XZ9 | 108,922,412 |
 
-The current compact archive saved 3,835,812 bytes against its packaged baseline. Across the four matched package builds the savings ranged from 3.83 to 4.39 MB. The installed files and native functionality are identical within each matched build. [Compact Linux download](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48474210759/artifacts/16368235702) · [All receipts with hashes and timings](measurements/zen-1.22b-linux-preview.json)
+The compact reference archive saved 3,835,812 bytes against its packaged baseline. Across the four matched package builds the savings ranged from 3.83 to 4.39 MB. The installed files and native functionality are identical within each matched build. [Reference package download](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48474210759/artifacts/16368235702) · [All receipts with hashes and timings](measurements/zen-1.22b-linux-preview.json)
 
 ## What the navigator can see
 

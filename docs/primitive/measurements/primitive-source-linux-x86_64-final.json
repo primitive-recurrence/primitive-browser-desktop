@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-12-10T07:21:03.812755+00:00",
+  "source": "751e8496f3fa72620b87ab9957ad04ed18693d4e",
+  "archive_sha256": "69df86099677caaa88c0c0b706635fb13016e3970b3df6a5cd7fc3314c3b297d",
+  "archive_bytes": 95061636,
+  "package_regular_file_bytes": 319157834,
+  "member": "zen/libxul.so",
+  "installed_member_bytes": 165243736,
+  "member_sha256": "0996d54b4cc8ba4cdf8e23db717ac88f433aed6741d0d89bb98b718c88cddfed",
+  "system": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+  "python": "3.14.4",
+  "measurement_scope": "single-threaded library encoding; verification excluded",
+  "whole_system_joules": null,
+  "passes": [
+    {
+      "codec": "gzip-6",
+      "completed_input_bytes": 165243736,
+      "encoded_bytes": 65593201,
+      "encoding_elapsed_ns": 7102216410,
+      "cpu_package_counters": [],
+      "roundtrip_sha256": "0996d54b4cc8ba4cdf8e23db717ac88f433aed6741d0d89bb98b718c88cddfed"
+    },
+    {
+      "codec": "xz-6",
+      "completed_input_bytes": 165243736,
+      "encoded_bytes": 46400952,
+      "encoding_elapsed_ns": 62710597711,
+      "cpu_package_counters": [],
+      "roundtrip_sha256": "0996d54b4cc8ba4cdf8e23db717ac88f433aed6741d0d89bb98b718c88cddfed"
+    },
+    {
+      "codec": "xz-x86-6",
+      "completed_input_bytes": 165243736,
+      "encoded_bytes": 45223680,
+      "encoding_elapsed_ns": 62355178937,
+      "cpu_package_counters": [],
+      "roundtrip_sha256": "0996d54b4cc8ba4cdf8e23db717ac88f433aed6741d0d89bb98b718c88cddfed"
+    }
+  ],
+  "source_build_run": "https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48490939033",
+  "acceptance": {
+    "source_build": "success",
+    "mesa_x11": {
+      "conclusion": "success",
+      "observations": [
+        "Toolbar activation, seven panels, adding a note and staging a question passed",
+        "Native Notes, toolbar, stylesheet and isolated web navigation passed",
+        "Two real private windows passed note isolation"
+      ],
+      "replay": {
+        "graphics": "mesa-x11",
+        "id": 148974754946,
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Check the archive against its build receipt",
+            "conclusion": "success",
+            "started_at": "2026-12-10T07:21:32Z",
+            "completed_at": "2026-12-10T07:21:35Z"
+          },
+          {
+            "name": "Exercise the browser and private-window isolation",
+            "conclusion": "success",
+            "started_at": "2026-12-10T07:21:35Z",
+            "completed_at": "2026-12-10T07:21:48Z"
+          },
+          {
+            "name": "Verify headless JavaScript-driven CSS paint",
+            "conclusion": "skipped",
+            "started_at": "2026-12-10T07:21:48Z",
+            "completed_at": "2026-12-10T07:21:48Z"
+          }
+        ],
+        "observations": [
+          "SHA256 digest of downloaded artifact is 812876fa5d3c0924c94f195c93ef6c9661d5c00f0b645fb8c1fbb599275ada43",
+          "Replaying source 751e8496f3fa72620b87ab9957ad04ed18693d4e archive SHA-256 69df86099677caaa88c0c0b706635fb13016e3970b3df6a5cd7fc3314c3b297d",
+          "Native mesa-x11 sample 1 of 1",
+          "Toolbar activation, seven panels, adding a note and staging a question passed",
+          "Native Notes, toolbar, stylesheet and isolated web navigation passed",
+          "Two real private windows passed note isolation"
+        ]
+      }
+    },
+    "mozilla_browser_chrome": {
+      "passed": 12,
+      "total": 12,
+      "unexpected": 0,
+      "summary": "0:07.62 TEST_END: Test PASS. Subtests passed 12/12. Unexpected 0"
+    },
+    "headless_webdriver": {
+      "graphics": "headless",
+      "id": 148974754426,
+      "conclusion": "failure",
+      "steps": [
+        {
+          "name": "Check the archive against its build receipt",
+          "conclusion": "success",
+          "started_at": "2026-12-10T07:21:32Z",
+          "completed_at": "2026-12-10T07:21:35Z"
+        },
+        {
+          "name": "Exercise the browser and private-window isolation",
+          "conclusion": "failure",
+          "started_at": "2026-12-10T07:21:35Z",
+          "completed_at": "2026-12-10T07:21:41Z"
+        },
+        {
+          "name": "Verify headless JavaScript-driven CSS paint",
+          "conclusion": "success",
+          "started_at": "2026-12-10T07:21:41Z",
+          "completed_at": "2026-12-10T07:21:42Z"
+        }
+      ],
+      "observations": [
+        "SHA256 digest of downloaded artifact is 812876fa5d3c0924c94f195c93ef6c9661d5c00f0b645fb8c1fbb599275ada43",
+        "Replaying source 751e8496f3fa72620b87ab9957ad04ed18693d4e archive SHA-256 69df86099677caaa88c0c0b706635fb13016e3970b3df6a5cd7fc3314c3b297d",
+        "Native headless sample 1 of 3",
+        "RuntimeError: WebDriver POST /session returned 500: {\"value\":{\"error\":\"unknown error\",\"message\":\"Failed to decode response from marionette\",\"stacktrace\":\"\"}}",
+        "PAINT_SHA256 98ea42b4395593d979dcd8411b41211e7f0f9225b0e235b2e67e2df83907878c"
+      ]
+    },
+    "headless_paint_sha256": "98ea42b4395593d979dcd8411b41211e7f0f9225b0e235b2e67e2df83907878c",
+    "renderer_replay": "https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48494931455",
+    "desktop_launcher": {
+      "href": "http://127.0.0.1:32817/guide?lang=en#part",
+      "title": "Primitive destination",
+      "color": "rgb(37, 121, 203)"
+    },
+    "desktop_artifact": "https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48494931461/artifacts/16376801343",
+    "source_artifact": "https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48490939033/artifacts/16376506610"
+  }
+}

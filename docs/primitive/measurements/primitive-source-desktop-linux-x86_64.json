@@ -1,0 +1,85 @@
+{
+  "schema": "primitive.source-desktop-linux/1",
+  "scope": "Independent desktop packages. Encoding comparisons are matched only within the same input tar. CPU-package counters are supplied when available. Whole-system energy and electricity cost are unknown.",
+  "runs": [
+    {
+      "source_commit": "90179c89a211d8a71420b7746cff8d689931ef08",
+      "run_url": "https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48490506672",
+      "artifact_url": "https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48490506672/artifacts/16375315236",
+      "accepted_launcher": {
+        "href": "http://127.0.0.1:45887/guide?lang=en#part",
+        "title": "Primitive destination",
+        "color": "rgb(37, 121, 203)"
+      },
+      "toolbar_and_private_checks": [
+        "Toolbar activation, seven panels, adding a note and staging a question passed",
+        "Native Notes, toolbar, stylesheet and isolated web navigation passed",
+        "Two real private windows passed note isolation"
+      ],
+      "encoding": "GNU tar to xz --x86 --lzma2=preset=9 -T1",
+      "transfer_bytes": 90862408,
+      "archive_sha256": "0c24f91c283a72d7a12efcd156f69fe34d010d07d13cc6b3d6224c6842f8897e",
+      "whole_system_joules": null
+    },
+    {
+      "source_commit": "751e8496f3fa72620b87ab9957ad04ed18693d4e",
+      "source_archive": {
+        "commit": "751e8496f3fa72620b87ab9957ad04ed18693d4e",
+        "sha256": "69df86099677caaa88c0c0b706635fb13016e3970b3df6a5cd7fc3314c3b297d",
+        "archive": "primitive-browser-v0.1-linux-x86_64.tar.xz"
+      },
+      "source_run": "https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48490939033",
+      "run_url": "https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48494931461",
+      "artifact_url": "https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48494931461/artifacts/16376801343",
+      "accepted_launcher": {
+        "href": "http://127.0.0.1:32817/guide?lang=en#part",
+        "title": "Primitive destination",
+        "color": "rgb(37, 121, 203)"
+      },
+      "toolbar_and_private_checks": [
+        "Toolbar activation, seven panels, adding a note and staging a question passed",
+        "Native Notes, toolbar, stylesheet and isolated web navigation passed",
+        "Two real private windows passed note isolation"
+      ],
+      "measurement": {
+        "schema": "primitive.zen-package-size/1",
+        "source": "primitive-source-desktop-baseline.tar.xz",
+        "measurement_scope": "Complete developer preview. All candidates restore the same tar.",
+        "regular_file_bytes": 319160931,
+        "libxul_bytes": 165243736,
+        "tar_bytes": 319211520,
+        "selected": "x86-single-xz9",
+        "package_sha256": "12fbdd557fa31440f7e45a194e2a829aea352b062d003166be37f675d3336acb",
+        "whole_system_joules": null,
+        "passes": [
+          {
+            "method": "packaged-xz",
+            "encoded_bytes": 94698952,
+            "encode_ns": 61823892620,
+            "encode_cpu_package_counters": [],
+            "decode_and_hash_ns": 2570845124,
+            "tar_sha256": "241c5f632e561aaad4832680b1c855c1ecc1adfd71ffb46d8cf59756e52946b6"
+          },
+          {
+            "method": "single-xz6",
+            "encoded_bytes": 94247252,
+            "encode_ns": 119464224634,
+            "encode_cpu_package_counters": [],
+            "decode_and_hash_ns": 2493490755,
+            "tar_sha256": "241c5f632e561aaad4832680b1c855c1ecc1adfd71ffb46d8cf59756e52946b6"
+          },
+          {
+            "method": "x86-single-xz9",
+            "encoded_bytes": 90865812,
+            "encode_ns": 148062934582,
+            "encode_cpu_package_counters": [],
+            "decode_and_hash_ns": 2731871628,
+            "tar_sha256": "241c5f632e561aaad4832680b1c855c1ecc1adfd71ffb46d8cf59756e52946b6"
+          }
+        ]
+      },
+      "archive_sha256": "12fbdd557fa31440f7e45a194e2a829aea352b062d003166be37f675d3336acb",
+      "transfer_bytes": 90865812
+    }
+  ]
+}
