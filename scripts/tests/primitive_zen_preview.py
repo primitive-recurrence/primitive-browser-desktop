@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import threading
 import time
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 
@@ -35,8 +36,12 @@ def exercise(binary, url):
     def call(path, body=None, method=None):
         req = Request(prefix + path, data=None if body is None else json.dumps(body).encode(),
                       method=method, headers={"Content-Type": "application/json"})
-        with urlopen(req, timeout=75) as response:
-            return json.load(response)["value"]
+        try:
+            with urlopen(req, timeout=75) as response:
+                return json.load(response)["value"]
+        except HTTPError as error:
+            detail = error.read().decode("utf-8", errors="replace")
+            raise RuntimeError(f"WebDriver {req.get_method()} {path} returned {error.code}: {detail}") from error
 
     with subprocess.Popen(["geckodriver", "--host", "127.0.0.1", "--port", str(port), "--allow-system-access"]) as driver:
         session = None

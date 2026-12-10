@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-12-10T05:27:33.780361+00:00",
+  "source": "20aa33d56206d62d4d7a8acd1e60d2057f15427e",
+  "archive_sha256": "b14e0c7e3f71850734e663a979b8f7eedf2fdea9cd13f9ff601b6b978c09c4df",
+  "archive_bytes": 94694024,
+  "package_regular_file_bytes": 319117735,
+  "member": "zen/libxul.so",
+  "installed_member_bytes": 165243736,
+  "member_sha256": "e038b1b47d4998c4f8cdcdb962347aa616b840e0219a4297c87a8ad19db0bb2a",
+  "system": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "python": "3.14.4",
+  "measurement_scope": "single-threaded library encoding; verification excluded",
+  "whole_system_joules": null,
+  "passes": [
+    {
+      "codec": "gzip-6",
+      "completed_input_bytes": 165243736,
+      "encoded_bytes": 65593197,
+      "encoding_elapsed_ns": 7109091680,
+      "cpu_package_counters": [],
+      "roundtrip_sha256": "e038b1b47d4998c4f8cdcdb962347aa616b840e0219a4297c87a8ad19db0bb2a"
+    },
+    {
+      "codec": "xz-6",
+      "completed_input_bytes": 165243736,
+      "encoded_bytes": 46401152,
+      "encoding_elapsed_ns": 62007133574,
+      "cpu_package_counters": [],
+      "roundtrip_sha256": "e038b1b47d4998c4f8cdcdb962347aa616b840e0219a4297c87a8ad19db0bb2a"
+    },
+    {
+      "codec": "xz-x86-6",
+      "completed_input_bytes": 165243736,
+      "encoded_bytes": 45232120,
+      "encoding_elapsed_ns": 60574201349,
+      "cpu_package_counters": [],
+      "roundtrip_sha256": "e038b1b47d4998c4f8cdcdb962347aa616b840e0219a4297c87a8ad19db0bb2a"
+    }
+  ],
+  "build_run": "https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48475970183",
+  "acceptance": "Compiled and structurally verified. Initial native GeckoDriver session terminated during startup; no browser-shell or mochitest credit for this archive."
+}
