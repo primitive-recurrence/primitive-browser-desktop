@@ -11,7 +11,10 @@ const { PrimitiveStore, webURL } = ChromeUtils.importESModule(
   "chrome://browser/content/primitive/PrimitiveBrowserData.mjs"
 );
 const BUILTIN_PAGES = new Set([
-  "about:newtab", "about:downloads", "about:preferences", "about:addons",
+  "about:newtab",
+  "about:downloads",
+  "about:preferences",
+  "about:addons",
 ]);
 
 const SURFACES = [
@@ -104,10 +107,10 @@ function shorten(value, limit = 82) {
 
 function storeForWindow() {
   try {
-    const { PrivateBrowsingUtils } = ChromeUtils.importESModule(
+    const { PrivateBrowsingUtils: privacy } = ChromeUtils.importESModule(
       "resource://gre/modules/PrivateBrowsingUtils.sys.mjs"
     );
-    if (PrivateBrowsingUtils.isWindowPrivate(window) === false) {
+    if (privacy.isWindowPrivate(window) === false) {
       return new PrimitiveStore(Services.prefs.getBranch(PREF_PREFIX));
     }
   } catch (error) {
@@ -327,9 +330,18 @@ class PrimitiveBrowserShell {
     return { title, url, host };
   }
 
-  addWebTab(value, userContextId = window.gBrowser.selectedTab?.userContextId ?? 0, postData = null) {
+  addWebTab(
+    value,
+    userContextId = window.gBrowser.selectedTab?.userContextId ?? 0,
+    postData = null
+  ) {
     const url = webURL(value);
-    if (!url || !Number.isInteger(userContextId) || userContextId < 0 || userContextId > 0xffffffff) {
+    if (
+      !url ||
+      !Number.isInteger(userContextId) ||
+      userContextId < 0 ||
+      userContextId > 0xffffffff
+    ) {
       return null;
     }
     return window.gBrowser.addWebTab(url, { userContextId, postData });
@@ -403,7 +415,12 @@ class PrimitiveBrowserShell {
     const brand = node("div", { class: "primitive-brand" }, [
       node("div", { class: "primitive-brand__mark", text: "P" }),
       node("div", { class: "primitive-brand__copy" }, [
-        node("div", { class: "primitive-brand__title", text: this.store.temporary ? "Primitive · Temporary window" : "Primitive" }),
+        node("div", {
+          class: "primitive-brand__title",
+          text: this.store.temporary
+            ? "Primitive · Temporary window"
+            : "Primitive",
+        }),
         node("div", {
           class: "primitive-brand__subtitle",
           text: page.host || "Browser workspace",

@@ -71,7 +71,7 @@ jobs:
         run: |
           cd engine
           ./mach lint --fix -f unix zen/primitive || true
-          diff -ru ../src/zen/primitive zen/primitive || true
+          git -C .. diff -- src/zen/primitive
 
       - name: Verify source diff
         run: |

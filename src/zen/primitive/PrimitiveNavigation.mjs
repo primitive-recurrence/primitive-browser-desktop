@@ -75,14 +75,16 @@ class PrimitiveNavigation {
   }
 
   captureTabSet() {
-    const tabs = this.openTabs().filter(tab => webURL(tabUrl(tab))).map((tab, index) => ({
-      index,
-      title: tabTitle(tab),
-      url: tabUrl(tab),
-      pinned: Boolean(tab.pinned),
-      selected: tab === window.gBrowser.selectedTab,
-      userContextId: tab.userContextId || 0,
-    }));
+    const tabs = this.openTabs()
+      .filter(tab => webURL(tabUrl(tab)))
+      .map((tab, index) => ({
+        index,
+        title: tabTitle(tab),
+        url: tabUrl(tab),
+        pinned: Boolean(tab.pinned),
+        selected: tab === window.gBrowser.selectedTab,
+        userContextId: tab.userContextId || 0,
+      }));
 
     if (!tabs.length) {
       this.shell.notify("There are no tabs to save.");
@@ -118,7 +120,10 @@ class PrimitiveNavigation {
     let restored = 0;
     for (const record of set.tabs) {
       try {
-        const tab = this.shell.addWebTab(record?.url, record?.userContextId ?? 0);
+        const tab = this.shell.addWebTab(
+          record?.url,
+          record?.userContextId ?? 0
+        );
         if (!tab) {
           continue;
         }
@@ -138,7 +143,9 @@ class PrimitiveNavigation {
       window.gBrowser.selectedTab = selected;
     }
     this.shell.closeCommand();
-    this.shell.notify(`Restored ${restored} of ${set.tabs.length} tabs from ${set.title}.`);
+    this.shell.notify(
+      `Restored ${restored} of ${set.tabs.length} tabs from ${set.title}.`
+    );
   }
 
   snapshot() {

@@ -12,6 +12,8 @@ import tarfile
 import zipfile
 from pathlib import Path
 
+from primitive_omnijar import open_omnijar
+
 EXPECTED_PRIMITIVE_ENTRIES = {
     "chrome/browser/content/browser/primitive/PrimitiveShell.mjs",
     "chrome/browser/content/browser/primitive/PrimitiveBrowserData.mjs",
@@ -38,7 +40,7 @@ def sha256(path: Path) -> str:
 
 def primitive_entries_in_omnijar(stream: io.BufferedReader) -> set[str]:
     try:
-        with zipfile.ZipFile(io.BytesIO(stream.read())) as archive:
+        with open_omnijar(stream.read()) as archive:
             names = set(archive.namelist())
     except zipfile.BadZipFile:
         return set()

@@ -34,7 +34,10 @@ function registerPrimitiveWidget() {
   }
 
   try {
-    if (customizableUIApi.getWidget(WIDGET_ID)?.provider !== customizableUIApi.PROVIDER_API) {
+    if (
+      customizableUIApi.getWidget(WIDGET_ID)?.provider !==
+      customizableUIApi.PROVIDER_API
+    ) {
       customizableUIApi.createWidget({
         id: WIDGET_ID,
         type: "button",
