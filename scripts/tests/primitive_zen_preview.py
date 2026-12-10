@@ -61,27 +61,24 @@ def exercise(binary, url):
             chrome("window.gPrimitiveShell.openUrl('about:preferences');")
             assert chrome("return gBrowser.tabs.length;") == original
             chrome("window.gPrimitiveShell.openUrl(arguments[0]);", url)
-            until(lambda: chrome("return gBrowser.selectedBrowser.currentURI.spec;",) == url)
+            until(lambda: chrome("return gBrowser.selectedBrowser.currentURI.spec;") == url)
             assert chrome("return !gBrowser.selectedBrowser.contentPrincipal.isSystemPrincipal;")
             print("Native Notes, toolbar, stylesheet and isolated web navigation passed", flush=True)
-            current = call(session + "/window")
             def open_private():
-                previous = set(call(session + "/window/handles"))
-                chrome("OpenBrowserWindow({ private: true });")
-                handle = until(lambda: next(iter(set(call(session + "/window/handles")) - previous), None))
-                call(session + "/window", {"handle": handle})
-                until(lambda: chrome("return !!window.gPrimitiveShell;"))
+                chrome("window.__primitiveTestWindow = OpenBrowserWindow({ private: true });")
+                until(lambda: chrome("return !!window.__primitiveTestWindow?.gPrimitiveShell;"))
             def close_private():
-                call(session + "/window", method="DELETE")
-                call(session + "/window", {"handle": current})
+                chrome("window.__primitiveTestWindow.close();")
+                until(lambda: chrome("return window.__primitiveTestWindow.closed;"))
+                chrome("delete window.__primitiveTestWindow;")
             original_notes = chrome("return Services.prefs.getStringPref('primitive.browser.shell.notes','');")
             open_private()
-            assert chrome("return window.gPrimitiveShell.store.temporary;")
-            assert chrome("const s = window.gPrimitiveShell.store; s.write('notes', [{text:'private preview note'}]); return s.read('notes',[])[0].text;") == "private preview note"
+            assert chrome("return window.__primitiveTestWindow.gPrimitiveShell.store.temporary;")
+            assert chrome("const s = window.__primitiveTestWindow.gPrimitiveShell.store; s.write('notes', [{text:'private preview note'}]); return s.read('notes',[])[0].text;") == "private preview note"
             assert chrome("return Services.prefs.getStringPref('primitive.browser.shell.notes','');") == original_notes
             close_private()
             open_private()
-            assert chrome("return window.gPrimitiveShell.store.read('notes',[]).length;") == 0
+            assert chrome("return window.__primitiveTestWindow.gPrimitiveShell.store.read('notes',[]).length;") == 0
             close_private()
             print("Two real private windows passed note isolation", flush=True)
         finally:
