@@ -41,7 +41,7 @@ on:
 
 concurrency:
   group: primitive-browser-full-build-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   full-build:
@@ -113,9 +113,6 @@ jobs:
       - name: Compile Firefox fork
         run: npm run build
 
-      - name: Check native navigation and private-window isolation
-        run: xvfb-run -a npm test -- primitive --headless
-
       - name: Package the tested compiler output
         working-directory: engine
         run: |
@@ -159,3 +156,14 @@ jobs:
             primitive-engine-size.json
           if-no-files-found: error
           retention-days: 14
+
+      - name: Launch the compiled and packaged browser
+        run: |
+          mkdir -p "$RUNNER_TEMP/primitive-built-preview"
+          tar -xf primitive-browser-v0.1-linux-x86_64.tar.xz -C "$RUNNER_TEMP/primitive-built-preview"
+          binary="$(find "$RUNNER_TEMP/primitive-built-preview" -type f -name zen -print -quit)"
+          test -x "$binary"
+          xvfb-run -a python3 scripts/tests/primitive_zen_preview.py "$binary"
+
+      - name: Check native navigation and private-window isolation
+        run: xvfb-run -a npm test -- primitive --headless
