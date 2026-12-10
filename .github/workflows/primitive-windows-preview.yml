@@ -5,6 +5,8 @@ on:
     paths:
       - ".github/workflows/primitive-windows-preview.yml"
       - "scripts/windows/Start-Primitive.cmd"
+      - "scripts/windows/Compact-Primitive.ps1"
+      - "scripts/primitive_windows_size.py"
       - "scripts/primitive_zen_preview.py"
       - "scripts/primitive_omnijar.py"
       - "scripts/tests/primitive_zen_preview.py"
@@ -43,6 +45,7 @@ jobs:
           $preview = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'PrimitivePreview')
           Copy-Item -LiteralPath $core -Destination (Join-Path $preview.FullName 'zen') -Recurse
           Copy-Item -LiteralPath 'scripts/windows/Start-Primitive.cmd' -Destination $preview.FullName
+          Copy-Item -LiteralPath 'scripts/windows/Compact-Primitive.ps1' -Destination $preview.FullName
       - name: Apply the shell and exercise the native Windows browser
         shell: pwsh
         run: |
@@ -56,5 +59,16 @@ jobs:
         with:
           name: primitive-zen-preview-windows-x86_64
           path: ${{ runner.temp }}/PrimitivePreview/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Measure transparent storage compression and launch each installed variant
+        shell: pwsh
+        run: |
+          python scripts/primitive_windows_size.py (Join-Path $env:RUNNER_TEMP 'PrimitivePreview/zen') (Join-Path $env:RUNNER_TEMP 'windows-size-results')
+          if ($LASTEXITCODE) { throw 'Installed compression validation failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: primitive-windows-installed-size
+          path: ${{ runner.temp }}/windows-size-results/
           if-no-files-found: error
           retention-days: 14
