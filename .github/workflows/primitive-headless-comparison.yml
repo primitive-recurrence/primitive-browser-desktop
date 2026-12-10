@@ -1,0 +1,69 @@
+name: Compare headless render settings on the compiled engine
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Built Linux artifact run
+        required: true
+  push:
+    branches: [primitive/browser-v0.1-repair-and-size]
+    paths: ['.github/workflows/primitive-headless-comparison.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: primitive-browser-v0.1-linux-x86_64
+          run-id: ${{ inputs.run_id || '48486058053' }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/original
+      - name: Compare fresh profiles on the same verified executable
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, subprocess, sys, tarfile, time
+          from pathlib import Path
+          directory = Path(os.environ["RUNNER_TEMP"]) / "original"
+          original = next(directory.glob("*.tar.xz"))
+          meta = json.loads(next(directory.glob("*.metadata.json")).read_text())
+          with original.open("rb") as stream:
+              assert hashlib.file_digest(stream, "sha256").hexdigest() == meta["sha256"]
+          with tarfile.open(original) as archive:
+              archive.extractall(directory, filter="data")
+          binary = directory / "zen/zen"
+          prefs = directory / "zen/defaults/pref/primitive-render-experiment.js"
+          prefs.parent.mkdir(parents=True, exist_ok=True)
+          variants = {
+              "default": {},
+              "without-native-compositor": {"gfx.webrender.compositor": False},
+              "software-draw": {"gfx.webrender.software": True, "gfx.webrender.compositor": False, "gfx.webrender.scissored-cache-clears.force-enabled": True},
+              "full-frame": {"gfx.webrender.max-partial-present-rects": 0, "gfx.webrender.allow-partial-present-buffer-age": False},
+              "unaccelerated-widget": {"gfx.webrender.unaccelerated-widget.force": True},
+              "blank-start": {"browser.startup.page": 0, "browser.startup.homepage": "about:blank", "browser.newtabpage.enabled": False},
+          }
+          results = []
+          for name, settings in variants.items():
+              prefs.write_text("".join(f"pref({json.dumps(k)}, {json.dumps(v)});\n" for k,v in settings.items()))
+              for repetition in range(1, 4):
+                  start = time.perf_counter_ns()
+                  proc = subprocess.run(["xvfb-run", "-a", sys.executable, "scripts/tests/primitive_zen_preview.py", str(binary)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=105)
+                  log = proc.stdout.decode("utf8", errors="replace")
+                  row = {"settings": name, "prefs": settings, "repetition": repetition,
+                         "exit": proc.returncode, "elapsed_ns": time.perf_counter_ns()-start,
+                         "completed_two_private_windows": "Two real private windows passed note isolation" in log}
+                  results.append(row)
+                  print("HEADLESS_CASE", json.dumps(row), flush=True)
+                  if proc.returncode != 0:
+                      break
+          report = {"source_build": meta["build_commit"], "archive_sha256": meta["sha256"], "runs": results}
+          Path("headless-comparison.json").write_text(json.dumps(report, indent=2) + "\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: primitive-headless-comparison
+          path: headless-comparison.json
