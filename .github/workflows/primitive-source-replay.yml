@@ -149,3 +149,48 @@ jobs:
           (Path(os.environ["RUNNER_TEMP"]) / "windowed-acceptance.py").write_text(test.replace(flag, '"args": []'))
           PY
           xvfb-run -a python3 "$RUNNER_TEMP/windowed-acceptance.py" "$RUNNER_TEMP/package/unpacked/zen/zen"
+      - name: Inspect the shipped Firefox source beside its call site
+        if: failure()
+        uses: actions/cache/restore@v5
+        with:
+          path: .surfer/engine/
+          key: primitive-surfer-engine-${{ hashFiles('surfer.json') }}
+      - name: Verify hosted source revision and software clear configuration
+        if: failure()
+        run: |
+          if [ -f .surfer/engine/firefox-155.0.1.source.tar.xz ]; then
+            python3 - <<'PY'
+          import tarfile
+          from pathlib import Path
+          suffixes = ("gfx/wr/swgl/src/swgl_fns.rs", "gfx/webrender_bindings/src/bindings.rs", "gfx/wr/webrender/src/device/gl.rs", "gfx/wr/webrender/src/renderer/mod.rs", "gfx/wr/webrender/src/renderer/init.rs")
+          with tarfile.open(".surfer/engine/firefox-155.0.1.source.tar.xz", "r|xz") as archive:
+              found = set()
+              for member in archive:
+                  for suffix in suffixes:
+                      if member.name.endswith("/" + suffix):
+                          lines = archive.extractfile(member).read().decode().splitlines()
+                          found.add(suffix)
+                          if suffix.endswith("swgl_fns.rs"):
+                              for i in range(1633, 1643):
+                                  print(suffix, i+1, lines[i])
+                          else:
+                              for n, line in enumerate(lines, 1):
+                                  if any(token in line for token in ("clear_caches_with_quads:", ".color_mask(", "disable_color_write();", "clear_caches_with_quads =>")):
+                                      print(suffix, n, line.strip())
+                  if len(found) == len(suffixes):
+                      break
+          PY
+          fi
+      - name: Compare the existing scissored-clear path
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          text = Path("scripts/tests/primitive_zen_preview.py").read_text()
+          default = '"browser.shell.checkDefaultBrowser": False'
+          assert text.count(default) == 1
+          test = text.replace(default, default + ', "gfx.webrender.scissored-cache-clears.force-enabled": True')
+          (Path(os.environ["RUNNER_TEMP"]) / "scissored-acceptance.py").write_text(test)
+          PY
+          xvfb-run -a python3 "$RUNNER_TEMP/scissored-acceptance.py" "$RUNNER_TEMP/package/unpacked/zen/zen"
