@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import subprocess
+import sys
 import threading
 import time
 from urllib.error import HTTPError
@@ -30,7 +31,7 @@ def until(read, timeout=45):
     raise AssertionError("timed out waiting for preview state")
 
 
-def exercise(binary, url):
+def exercise(binary, url, mesa_x11=False):
     port = 4487
     prefix = f"http://127.0.0.1:{port}"
     def call(path, body=None, method=None):
@@ -52,9 +53,14 @@ def exercise(binary, url):
                 except OSError:
                     return False
             until(ready)
-            state = call("/session", {"capabilities": {"alwaysMatch": {"browserName": "firefox",
-                "moz:firefoxOptions": {"binary": str(binary.resolve()), "args": ["-headless"],
-                    "prefs": {"browser.shell.checkDefaultBrowser": False, "zen.welcome-screen.seen": True}}}}})
+            prefs = {"browser.shell.checkDefaultBrowser": False, "zen.welcome-screen.seen": True}
+            if mesa_x11:
+                prefs.update({"gfx.webrender.all": True, "gfx.webrender.software": False,
+                              "gfx.webrender.reject-software-driver": False})
+            options = {"binary": str(binary.resolve()), "args": [] if mesa_x11 else ["-headless"],
+                       "prefs": prefs}
+            state = call("/session", {"capabilities": {"alwaysMatch": {
+                "browserName": "firefox", "moz:firefoxOptions": options}}})
             session = "/session/" + state["sessionId"]
             def chrome(script, *args):
                 return call(session + "/execute/sync", {"script": script, "args": list(args)})
@@ -101,9 +107,13 @@ def exercise(binary, url):
             close_private()
             print("Two real private windows passed note isolation", flush=True)
         finally:
+            failed = sys.exc_info()[0] is not None
             try:
                 if session:
                     call(session, method="DELETE")
+            except (OSError, RuntimeError):
+                if not failed:
+                    raise
             finally:
                 driver.terminate()
 
@@ -111,10 +121,11 @@ def exercise(binary, url):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
+    parser.add_argument("--mesa-x11", action="store_true", help="Run a windowed X11 browser using the OpenGL renderer.")
     args = parser.parse_args()
     with ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            exercise(args.binary, f"http://127.0.0.1:{server.server_port}/guide")
+            exercise(args.binary, f"http://127.0.0.1:{server.server_port}/guide", args.mesa_x11)
         finally:
             server.shutdown()

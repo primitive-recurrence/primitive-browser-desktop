@@ -4,6 +4,11 @@
 "use strict";
 
 add_task(async function testPanelAndWebNavigation() {
+  await SpecialPowers.pushPrefEnv({ set: [
+    ["primitive.browser.shell.mode", "home"],
+    ["primitive.browser.shell.panelOpen", false],
+    ["primitive.browser.shell.tabSets", "[]"],
+  ] });
   await TestUtils.waitForCondition(() => window.gPrimitiveShell && window.gPrimitiveNavigation);
   const shell = window.gPrimitiveShell;
   shell.openSurface("notes");
