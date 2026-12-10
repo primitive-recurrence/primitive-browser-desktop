@@ -1,0 +1,40 @@
+name: Measure Firefox engine transfer size
+
+on:
+  pull_request:
+    paths:
+      - scripts/primitive_engine_size.py
+      - .github/workflows/primitive-engine-size.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the Firefox release selected by the fork
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(jq -er '.version.version | select(test("^[0-9]+([.][0-9]+)+$"))' surfer.json)
+          base="https://archive.mozilla.org/pub/firefox/releases/$version"
+          rel="linux-x86_64/en-US/firefox-$version.tar.xz"
+          curl -fsSL --retry 2 "$base/SHA256SUMS" -o sums.txt
+          curl -fsSL --retry 2 "$base/$rel" -o firefox.tar.xz
+          awk -v rel="$rel" '$2 == rel { print $1 "  firefox.tar.xz" }' sums.txt > selected.sha256
+          test "$(wc -l < selected.sha256)" -eq 1
+          sha256sum --check selected.sha256
+          echo "PACKAGE_URL=$base/$rel" >> "$GITHUB_ENV"
+      - name: Encode and verify all three passes
+        run: |
+          python3 scripts/primitive_engine_size.py firefox.tar.xz --source "$PACKAGE_URL" --output upstream-engine-size.json
+          cat upstream-engine-size.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upstream-engine-size
+          path: upstream-engine-size.json
+          if-no-files-found: error
