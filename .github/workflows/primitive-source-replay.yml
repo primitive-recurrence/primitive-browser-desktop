@@ -54,6 +54,7 @@ jobs:
           archive = Path(metadata["archive"])
           with archive.open("rb") as stream:
               assert hashlib.file_digest(stream, "sha256").hexdigest() == metadata["sha256"]
+          print("Replaying source", metadata["build_commit"], "archive SHA-256", metadata["sha256"])
           with tarfile.open(archive) as source:
               source.extractall(path="unpacked", filter="data")
           PY

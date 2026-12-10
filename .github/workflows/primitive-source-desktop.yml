@@ -1,5 +1,8 @@
 name: Package the compiled Primitive desktop for Linux X11
 on:
+  workflow_run:
+    workflows: ['Primitive Browser full build']
+    types: [completed]
   workflow_dispatch:
     inputs:
       run_id:
@@ -13,6 +16,7 @@ permissions:
   actions: read
 jobs:
   package:
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && startsWith(github.event.workflow_run.head_branch, 'primitive/')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -21,7 +25,7 @@ jobs:
         id: build
         env:
           GH_TOKEN: ${{ github.token }}
-          REQUESTED: ${{ inputs.run_id }}
+          REQUESTED: ${{ inputs.run_id || github.event.workflow_run.id }}
         run: |
           id="$REQUESTED"
           if [ -z "$id" ]; then
@@ -45,6 +49,7 @@ jobs:
           source = Path(meta["archive"])
           with source.open("rb") as stream:
               assert hashlib.file_digest(stream, "sha256").hexdigest() == meta["sha256"]
+          print("SOURCE_ARCHIVE " + json.dumps({"commit": meta["build_commit"], "sha256": meta["sha256"], "archive": source.name}))
           root = Path(os.environ["RUNNER_TEMP"]) / "primitive-desktop"
           root.mkdir()
           with tarfile.open(source) as archive:
@@ -65,21 +70,49 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
           MOZ_WEBRENDER: '1'
         run: xvfb-run -a python3 scripts/tests/primitive_zen_preview.py "$RUNNER_TEMP/primitive-desktop/zen/zen" --mesa-x11
-      - name: Compress, restore and verify the complete desktop
+      - name: Measure matched transfer encodings on the complete desktop
         working-directory: ${{ runner.temp }}
         run: |
-          set -o pipefail
-          tar -cf primitive-desktop.tar primitive-desktop
-          sha256sum primitive-desktop.tar > checked-tar.sha256
-          xz --threads=1 --x86 --lzma2=preset=9 --stdout primitive-desktop.tar > primitive-source-desktop-linux-x86_64.tar.xz
-          original="$(cut -d ' ' -f1 checked-tar.sha256)"
-          decoded="$(xz -dc primitive-source-desktop-linux-x86_64.tar.xz | sha256sum | cut -d ' ' -f1)"
-          test "$original" = "$decoded"
+          tar -cf primitive-source-desktop-baseline.tar primitive-desktop
+          PYTHONPATH="$GITHUB_WORKSPACE/scripts" python3 - <<'PY'
+          import json, subprocess, time
+          from pathlib import Path
+          from primitive_engine_size import PackageEnergy
+
+          source = Path("primitive-source-desktop-baseline.tar")
+          meter = PackageEnergy()
+          started = time.perf_counter_ns()
+          with source.open("rb") as raw, Path(str(source) + ".xz").open("wb") as out:
+              with subprocess.Popen(["xz", "-T2", "-6", "--stdout"], stdin=subprocess.PIPE, stdout=out) as encoder:
+                  while chunk := raw.read(1024 * 1024):
+                      encoder.stdin.write(chunk)
+                      meter.sample()
+                  encoder.stdin.close()
+                  if encoder.wait() != 0:
+                      raise RuntimeError("xz failed to encode the baseline")
+          stats = {"encode_ns": time.perf_counter_ns() - started, "encode_cpu_package_counters": meter.receipt()}
+          Path("baseline-observation.json").write_text(json.dumps(stats))
+          PY
+          python3 "$GITHUB_WORKSPACE/scripts/primitive_preview_size.py" "$PWD/primitive-source-desktop-baseline.tar.xz" "$PWD/desktop-comparison"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("desktop-comparison/size.json")
+          report = json.loads(path.read_text())
+          baseline = report["passes"][0]
+          assert baseline["method"] == "packaged-xz"
+          baseline.update(json.loads(Path("baseline-observation.json").read_text()))
+          path.write_text(json.dumps(report, indent=2) + "\n")
+          print("DESKTOP_COMPARISON " + json.dumps(report))
+          PY
+          cp desktop-comparison/primitive-zen-compact-linux-x86_64.tar.xz primitive-source-desktop-linux-x86_64.tar.xz
           sha256sum primitive-source-desktop-linux-x86_64.tar.xz
           stat -c 'SOURCE_DESKTOP_TRANSFER %s bytes' primitive-source-desktop-linux-x86_64.tar.xz
       - uses: actions/upload-artifact@v4
         with:
           name: primitive-source-desktop-linux-x86_64
-          path: ${{ runner.temp }}/primitive-source-desktop-linux-x86_64.tar.xz
+          path: |
+            ${{ runner.temp }}/primitive-source-desktop-linux-x86_64.tar.xz
+            ${{ runner.temp }}/desktop-comparison/size.json
           if-no-files-found: error
           retention-days: 14
