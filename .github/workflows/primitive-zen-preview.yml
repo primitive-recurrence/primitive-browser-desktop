@@ -5,6 +5,8 @@ on:
     paths:
       - ".github/workflows/primitive-zen-preview.yml"
       - "scripts/primitive_zen_preview.py"
+      - "scripts/primitive_omnijar.py"
+      - "scripts/primitive_preview_size.py"
       - "scripts/tests/primitive_zen_preview.py"
       - "src/zen/primitive/**"
       - "src/zen/common/ZenPreloadedScripts.js"
@@ -15,7 +17,7 @@ permissions:
 jobs:
   preview:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - name: Verify and extract upstream Zen
@@ -40,5 +42,13 @@ jobs:
           path: |
             primitive-zen-preview-linux-x86_64.tar.xz
             preview-metadata.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Compare two lossless repacks with the entire runnable baseline
+        run: python3 scripts/primitive_preview_size.py primitive-zen-preview-linux-x86_64.tar.xz compact
+      - uses: actions/upload-artifact@v4
+        with:
+          name: primitive-zen-compact-linux-x86_64
+          path: compact/
           if-no-files-found: error
           retention-days: 14
