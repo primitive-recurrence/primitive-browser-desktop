@@ -58,11 +58,16 @@ jobs:
           GRAPHICS: ${{ matrix.graphics }}
         run: |
           args=()
+          samples=3
           if [ "$GRAPHICS" = mesa-x11 ]; then
             export MOZ_WEBRENDER=1 LIBGL_ALWAYS_SOFTWARE=1
             args+=(--mesa-x11)
+            samples=1
           fi
-          xvfb-run -a python3 scripts/tests/primitive_zen_preview.py "$RUNNER_TEMP/package/unpacked/zen/zen" "${args[@]}"
+          for ((sample=1; sample<=samples; sample++)); do
+            echo "Native $GRAPHICS sample $sample of $samples"
+            xvfb-run -a python3 scripts/tests/primitive_zen_preview.py "$RUNNER_TEMP/package/unpacked/zen/zen" "${args[@]}"
+          done
       - name: Verify headless JavaScript-driven CSS paint
         if: ${{ !cancelled() && matrix.graphics == 'headless' && steps.unpack.outcome == 'success' }}
         env:
