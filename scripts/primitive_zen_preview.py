@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 import zipfile
 
+from primitive_omnijar import open_omnijar
+
 ROOT = Path(__file__).resolve().parents[1]
 PREFIX = "chrome/browser/content/browser/"
 PRIMITIVE = ROOT / "src/zen/primitive"
@@ -18,7 +20,8 @@ STYLES = "src/browser/base/content/zen-assets.inc.xhtml"
 def overlay(zen):
     jar = zen / "browser/omni.ja"
     engine = zen / "libxul.so"
-    engine_sha = hashlib.file_digest(engine.open("rb"), "sha256").hexdigest()
+    with engine.open("rb") as source:
+        engine_sha = hashlib.file_digest(source, "sha256").hexdigest()
     manifest = (PRIMITIVE / "jar.inc.mn").read_text()
     relpaths = re.findall(r"^\s*content/browser/primitive/([^\s]+)\s+\(\.\./\.\./zen/primitive/\1\)\s*$", manifest, re.M)
     if not relpaths or len(relpaths) != manifest.count("content/browser/primitive/"):
@@ -29,7 +32,7 @@ def overlay(zen):
         raise ValueError("Primitive startup wiring is missing")
     temp = jar.with_suffix(".preview")
     changed = set()
-    with zipfile.ZipFile(jar) as original, zipfile.ZipFile(temp, "w") as result:
+    with open_omnijar(jar.read_bytes()) as original, zipfile.ZipFile(temp, "w") as result:
         names = original.namelist()
         if len(names) != len(set(names)) or any(n.startswith(PREFIX + "primitive/") for n in names):
             raise ValueError("expected an unmodified upstream browser archive")

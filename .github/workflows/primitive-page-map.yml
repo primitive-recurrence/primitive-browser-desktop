@@ -30,12 +30,12 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/page-map-tools" --no-audit --no-fund playwright@1.65.2
           "$RUNNER_TEMP/page-map-tools/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
-          sudo apt-get install -y xclip xdotool
+          sudo apt-get install -y xclip xdotool openbox scrot
           geckodriver --version
       - name: Test observations and installed add-ons
         run: |
           export NODE_PATH="$RUNNER_TEMP/page-map-tools/node_modules"
-          xvfb-run -a node scripts/tests/primitive_page_map.cjs
+          xvfb-run -a bash -c 'openbox >/dev/null 2>&1 & exec node scripts/tests/primitive_page_map.cjs'
       - name: Package the tested extension
         working-directory: extensions/primitive-page-map
         run: zip -q "$RUNNER_TEMP/primitive-page-map.zip" manifest.json observe.js popup.js popup.html popup.css

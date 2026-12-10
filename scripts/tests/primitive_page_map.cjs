@@ -152,6 +152,7 @@ async function firefoxAddon(root, url) {
     // JSON input there before copying, exactly as a desktop user would.
     console.log("Firefox popup screen bounds", JSON.stringify(popup));
     click(popup, 0.4, 0.68);
+    await delay(300);
     keys("ctrl+a", "ctrl+c");
     const map = await waitFor(() => JSON.parse(execFileSync("xclip",
       ["-selection", "clipboard", "-o"], { encoding: "utf8", timeout: 1000 }
@@ -163,10 +164,12 @@ async function firefoxAddon(root, url) {
     console.log("Firefox", value.capabilities.browserVersion, "installed add-on: native toolbar, capture and follow passed");
   } catch (error) {
     try {
-      const png = execFileSync("import", ["-window", "root", "-resize", "960x", "-colors", "128", "png:-"]);
+      const output = path.join(root, "firefox-display.png");
+      execFileSync("scrot", ["-o", output]);
+      const png = await fs.readFile(output);
       console.log("Firefox test display PNG", png.toString("base64"));
     } catch {
-      // ImageMagick is optional on developer machines.
+      // Screen capture is optional on developer machines.
     }
     throw error;
   } finally {
