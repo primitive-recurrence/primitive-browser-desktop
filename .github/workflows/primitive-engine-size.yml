@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - scripts/primitive_engine_size.py
+      - scripts/primitive_strip_check.py
       - .github/workflows/primitive-engine-size.yml
   workflow_dispatch:
 
@@ -33,8 +34,17 @@ jobs:
         run: |
           python3 scripts/primitive_engine_size.py firefox.tar.xz --source "$PACKAGE_URL" --output upstream-engine-size.json
           cat upstream-engine-size.json
+      - name: Check installed library stripping and native paint
+        run: |
+          mkdir -p "$RUNNER_TEMP/upstream-firefox"
+          tar -xJf firefox.tar.xz -C "$RUNNER_TEMP/upstream-firefox"
+          python3 scripts/primitive_strip_check.py "$RUNNER_TEMP/upstream-firefox/firefox/firefox" --output upstream-strip.json
+          cat upstream-strip.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: upstream-engine-size
-          path: upstream-engine-size.json
+          path: |
+            upstream-engine-size.json
+            upstream-strip.json
           if-no-files-found: error

@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-12-10T03:38:45.478371+00:00",
+  "source": "https://archive.mozilla.org/pub/firefox/releases/155.0.1/linux-x86_64/en-US/firefox-155.0.1.tar.xz",
+  "archive_sha256": "642ab731354a5ca790b894d4556dfb5028c61d0c24eb10d10e10a111a69c89bf",
+  "archive_bytes": 87372544,
+  "package_regular_file_bytes": 330543808,
+  "member": "firefox/libxul.so",
+  "installed_member_bytes": 185928352,
+  "member_sha256": "88026320a6474ecd6a28b790bfac3a555774f07af9132acb08e14209be12f5d1",
+  "system": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+  "python": "3.14.4",
+  "measurement_scope": "single-threaded library encoding; verification excluded",
+  "whole_system_joules": null,
+  "passes": [
+    {
+      "codec": "gzip-6",
+      "completed_input_bytes": 185928352,
+      "encoded_bytes": 78132496,
+      "encoding_elapsed_ns": 7625139742,
+      "cpu_package_counters": [],
+      "roundtrip_sha256": "88026320a6474ecd6a28b790bfac3a555774f07af9132acb08e14209be12f5d1"
+    },
+    {
+      "codec": "xz-6",
+      "completed_input_bytes": 185928352,
+      "encoded_bytes": 56162792,
+      "encoding_elapsed_ns": 84914827641,
+      "cpu_package_counters": [],
+      "roundtrip_sha256": "88026320a6474ecd6a28b790bfac3a555774f07af9132acb08e14209be12f5d1"
+    },
+    {
+      "codec": "xz-x86-6",
+      "completed_input_bytes": 185928352,
+      "encoded_bytes": 55890920,
+      "encoding_elapsed_ns": 82697167347,
+      "cpu_package_counters": [],
+      "roundtrip_sha256": "88026320a6474ecd6a28b790bfac3a555774f07af9132acb08e14209be12f5d1"
+    }
+  ],
+  "workflow_run": "https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48465531363"
+}
