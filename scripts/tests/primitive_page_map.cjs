@@ -122,19 +122,38 @@ async function firefoxAddon(root, url) {
     session = "/session/" + value.sessionId;
     await request("POST", session + "/moz/addon/install", { path: zip, temporary: true });
     await request("POST", session + "/url", { url });
-    await useToolbar(url, () => request("GET", session + "/url"), async () => {
-      // Use the actual Firefox toolbar button in this disposable test profile.
-      await request("POST", session + "/moz/context", { context: "chrome" });
-      try {
-        const button = await waitFor(() => request("POST", session + "/element", {
-          using: "css selector", value: "#page-map_primitive_invalid-browser-action",
-        }), item => Boolean(item));
-        const key = "element-6066-11e4-a52e-4f735466cecf";
-        await request("POST", session + "/element/" + button[key] + "/click", {});
-      } finally {
-        await request("POST", session + "/moz/context", { context: "content" });
-      }
-    });
+    const chromeScript = script => request("POST", session + "/execute/sync", { script, args: [] });
+    await request("POST", session + "/moz/context", { context: "chrome" });
+    const boxFor = selector => chromeScript(`
+      const el = Array.from(document.querySelectorAll(${JSON.stringify(selector)})).find(item => {
+        const r = item.getBoundingClientRect();
+        return r.width && r.height;
+      });
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: window.mozInnerScreenX + r.x, y: window.mozInnerScreenY + r.y,
+               w: r.width, h: r.height };
+    `);
+    const click = (box, x, y) => execFileSync("xdotool", [
+      "mousemove", String(Math.round(box.x + x * box.w)), String(Math.round(box.y + y * box.h)), "click", "1",
+    ]);
+    const button = await waitFor(() => boxFor(
+      'toolbarbutton.unified-extensions-item-action-button[data-extensionid="page-map@primitive.invalid"]'
+    ), Boolean);
+    click(button, 0.5, 0.5);
+    const popup = await waitFor(() => boxFor("panel[panelopen] browser.webextension-popup-browser"),
+      box => box && box.h > 180);
+    // Firefox keeps the popup in a separate remote browser. Focus the visible
+    // JSON input there before copying, exactly as a desktop user would.
+    click(popup, 0.4, 0.68);
+    keys("ctrl+a", "ctrl+c");
+    const map = await waitFor(() => JSON.parse(execFileSync("xclip",
+      ["-selection", "clipboard", "-o"], { encoding: "utf8", timeout: 1000 }
+    )), item => item.url === url && item.schema === "primitive.page-map/1");
+    assert.equal(map.links[0][0], "Layout reference");
+    keys("shift+Tab", "Return");
+    await request("POST", session + "/moz/context", { context: "content" });
+    await waitFor(() => request("GET", session + "/url"), value => value === new URL("/layout", url).href);
     console.log("Firefox", value.capabilities.browserVersion, "installed add-on: native toolbar, capture and follow passed");
   } finally {
     if (session) {

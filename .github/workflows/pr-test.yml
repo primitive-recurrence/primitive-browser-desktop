@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   pr-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout PR head
         uses: actions/checkout@v4
@@ -54,8 +54,24 @@ jobs:
       - name: Import patches
         run: npm run import
 
+      - name: Supply Firefox's pinned Markdown linter
+        env:
+          WHEEL_DIR: ${{ runner.temp }}/primitive-lint-wheels
+        run: |
+          mkdir -p "$WHEEL_DIR"
+          python3 -m pip wheel --no-deps -w "$WHEEL_DIR" 'rumdl @ git+https://github.com/rvben/rumdl.git@3cf0ff7193ebd32f6f158d1b668592390ceaa696'
+          echo "PIP_FIND_LINKS=$WHEEL_DIR" >> "$GITHUB_ENV"
+
       - name: Run real Primitive lint gate
+        id: lint
         run: cd engine && ./mach lint -f unix zen/primitive
+
+      - name: Show source fixes if lint fails
+        if: failure() && steps.lint.outcome == 'failure'
+        run: |
+          cd engine
+          ./mach lint --fix -f unix zen/primitive || true
+          diff -ru ../src/zen/primitive zen/primitive || true
 
       - name: Verify source diff
         run: |
