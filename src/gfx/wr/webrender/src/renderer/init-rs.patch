@@ -1,0 +1,14 @@
+diff --git a/gfx/wr/webrender/src/renderer/init.rs b/gfx/wr/webrender/src/renderer/init.rs
+--- a/gfx/wr/webrender/src/renderer/init.rs
++++ b/gfx/wr/webrender/src/renderer/init.rs
+@@ -788,7 +788,9 @@
+         clear_color: options.clear_color,
+         enable_clear_scissor,
+         enable_advanced_blend_barriers: !ext_blend_equation_advanced_coherent,
+-        clear_caches_with_quads: options.clear_caches_with_quads,
++        // Depth-only quad clears need GL color masks. The software device
++        // implements the scissored clear_target path instead.
++        clear_caches_with_quads: options.clear_caches_with_quads && !is_software,
+         clear_alpha_targets_with_quads,
+         last_time: 0,
+         gpu_profiler,
