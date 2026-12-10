@@ -18,6 +18,18 @@ The verified official Linux x86-64 en-US archive is 87,372,544 bytes. Its regula
 
 The x86 filter saved 271,872 bytes over regular XZ. GNU `--strip-debug` and `--strip-unneeded` each saved zero installed bytes. Both rewritten libraries launched Firefox, executed JavaScript and painted the same fixture. The hosted workers exposed no energy meter. [Transfer receipt](measurements/firefox-155.0.1-linux-x86_64.json) · [Strip receipt](measurements/firefox-155.0.1-linux-x86_64-strip.json)
 
+## Full Linux package
+
+The launched preview contains 412,087,510 regular-file bytes, including a 194,953,872-byte Zen engine library. The complete tar was encoded three ways and hashed again after each decode. Two independent package builds varied in archive metadata, so each comparison uses its own original tar.
+
+| Linux package | First build transfer bytes | Second build transfer bytes |
+| --- | ---: | ---: |
+| Original packaged XZ | 113,295,568 | 112,761,384 |
+| Single-stream XZ6 | 112,365,180 | 112,206,408 |
+| x86-filtered single-stream XZ9 | 108,905,816 | 108,932,888 |
+
+The compact archive saved 3.83–4.39 MB against the corresponding packaged baseline. The installed files and native functionality are identical within each matched build. [Compact Linux download](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48470690201/artifacts/16367006063) · [Both receipts with hash and timing](measurements/zen-1.22b-linux-preview.json)
+
 ## What the navigator can see
 
 The Page Map toolbar action captures the active top-level web page after a user gesture. It returns headings and numbered link destinations with query strings and fragments intact. The limits are 4,096 visited elements, 32 headings and 128 links. A partial flag reports truncation. A device API name means the browser exposes that interface. Selecting an actual device follows the host browser's permission flow.
@@ -30,7 +42,7 @@ The same observation tests passed in Chromium 159, Firefox 159 and WebKit 27.2. 
 | --- | --- |
 | LibreWolf | Start feature removal with an inventory of defaults and a workload that exercises each feature. Disabling WebGL, for example, changes what pages can render. [Feature list](https://librewolf.net/docs/features/) |
 | Floorp and Waterfox | Compare what each maintains above Firefox. Floorp provides a desktop customization reference and Waterfox provides another Gecko integration target. [Floorp](https://github.com/Floorp-Projects/Floorp) · [Waterfox](https://github.com/BrowserWorks/Waterfox) |
-| Chromium and Comet | Blink supplies a second rendering target. Comet's assistant illustrates how a user can ask about the current page without manually re-entering context. The Primitive adapter takes an explicit page snapshot. [Blink](https://developer.chrome.com/docs/web-platform/blink) · [Comet introduction](https://www.perplexity.ai/en-GB/hub/blog/introducing-privacy-snapshot) |
+| Chromium and Comet | Blink supplies a second rendering target. Comet's assistant illustrates how a user can ask about the current page without manually re-entering context. The Primitive adapter takes an explicit page snapshot. [Blink](https://developer.chrome.com/docs/web-platform/blink) · [Comet introduction](https://www.perplexity.ai/enterprise/comet) |
 | Safari and WebKit | A shared WebExtensions codebase still needs Safari packaging and testing against supported APIs. [Apple's packager](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari) · [API differences](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Chrome_incompatibilities) |
 | Ladybird and Servo | Independent implementations make useful standards and embedding references. A portable navigation interface can be tested on each engine as its capabilities allow. [Ladybird](https://ladybird.org/) · [Servo](https://servo.org/) |
 

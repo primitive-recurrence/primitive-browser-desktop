@@ -51,3 +51,8 @@ jobs:
 
       - name: Verify navigation and window storage
         run: npm run test:primitive:security
+
+      - name: Check native modules with Firefox 155's formatter
+        run: |
+          npm exec --yes --package=prettier@3.8.5 -- prettier --no-config --arrow-parens avoid --trailing-comma es5 --write 'src/zen/primitive/*.mjs'
+          git diff --exit-code -- src/zen/primitive

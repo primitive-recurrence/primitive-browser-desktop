@@ -11,6 +11,8 @@ import tarfile
 import tempfile
 import time
 
+from primitive_engine_size import PackageEnergy
+
 
 def digest(stream):
     return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -36,13 +38,18 @@ def run(package, output):
         best_name = candidates[0][0]
         for name, filters in candidates:
             elapsed = None
+            counters = []
             path = package
             if filters:
                 path = scratch / (name + ".xz")
+                energy = PackageEnergy()
                 start = time.perf_counter_ns()
                 with tar.open("rb") as src, lzma.open(path, "wb", format=lzma.FORMAT_XZ, filters=filters) as dst:
-                    shutil.copyfileobj(src, dst)
+                    while chunk := src.read(1024 * 1024):
+                        dst.write(chunk)
+                        energy.sample()
                 elapsed = time.perf_counter_ns() - start
+                counters = energy.receipt()
             start = time.perf_counter_ns()
             with lzma.open(path, "rb") as src:
                 restored = digest(src)
@@ -50,7 +57,7 @@ def run(package, output):
             if restored != checksum:
                 raise ValueError(f"{name} did not restore the original tar")
             passes.append({"method": name, "encoded_bytes": path.stat().st_size,
-                           "encode_ns": elapsed, "decode_and_hash_ns": decode_ns, "tar_sha256": restored})
+                           "encode_ns": elapsed, "encode_cpu_package_counters": counters, "decode_and_hash_ns": decode_ns, "tar_sha256": restored})
             if path.stat().st_size < best.stat().st_size:
                 best, best_name = path, name
         result = output / "primitive-zen-compact-linux-x86_64.tar.xz"

@@ -55,7 +55,21 @@ def exercise(binary, url):
                 return call(session + "/execute/sync", {"script": script, "args": list(args)})
             call(session + "/moz/context", {"context": "chrome"})
             until(lambda: chrome("return !!(window.gPrimitiveShell && window.gPrimitiveNavigation && document.querySelector('#primitive-toolbar-button'));"))
-            assert chrome("window.gPrimitiveShell.openSurface('notes'); return !!document.querySelector('#primitive-note-input') && !window.gPrimitiveShell.panel.hidden;")
+            chrome("window.gPrimitiveShell.closePanel(); document.getElementById('primitive-toolbar-button').doCommand();")
+            until(lambda: chrome("return !window.gPrimitiveShell.panel.hidden;"))
+            for mode in ["home", "ask", "notes", "deploy", "flows", "canvas", "terminal"]:
+                assert chrome("""const mode = arguments[0];
+                    document.querySelector('.primitive-nav-button[data-mode="' + mode + '"]').click();
+                    return window.gPrimitiveShell.store.mode === mode && !!window.gPrimitiveShell.panelBody.firstElementChild;""", mode)
+            chrome("""document.querySelector('.primitive-nav-button[data-mode="notes"]').click();
+                document.querySelector('#primitive-note-input').value = 'normal preview note';
+                [...window.gPrimitiveShell.panelBody.querySelectorAll('button')].find(b => b.textContent === 'Add note').click();""")
+            assert chrome("return window.gPrimitiveShell.store.read('notes',[])[0].text;") == "normal preview note"
+            chrome("""document.querySelector('.primitive-nav-button[data-mode="ask"]').click();
+                document.querySelector('#primitive-ask-input').value = 'preview question';
+                [...window.gPrimitiveShell.panelBody.querySelectorAll('button')].find(b => b.textContent === 'Stage prompt').click();""")
+            assert chrome("return window.gPrimitiveShell.store.read('prompts',[])[0].status;") == "awaiting-runtime"
+            print("Toolbar activation, seven panels, adding a note and staging a question passed", flush=True)
             assert chrome("return [...document.styleSheets].some(s => s.href && s.href.endsWith('/primitive/styles/primitive-shell.css'));")
             original = chrome("return gBrowser.tabs.length;")
             chrome("window.gPrimitiveShell.openUrl('about:preferences');")
