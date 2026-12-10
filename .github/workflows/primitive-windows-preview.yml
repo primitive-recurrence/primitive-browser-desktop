@@ -1,0 +1,60 @@
+name: Package and launch Windows developer preview
+on:
+  push:
+    branches: ["primitive/**"]
+    paths:
+      - ".github/workflows/primitive-windows-preview.yml"
+      - "scripts/windows/Start-Primitive.cmd"
+      - "scripts/primitive_zen_preview.py"
+      - "scripts/primitive_omnijar.py"
+      - "scripts/tests/primitive_zen_preview.py"
+      - "src/zen/primitive/**"
+      - "src/zen/common/ZenPreloadedScripts.js"
+      - "src/browser/base/content/zen-assets.inc.xhtml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify the original Zen installer and test driver
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'zen.installer.exe'
+          $driverZip = Join-Path $env:RUNNER_TEMP 'geckodriver.zip'
+          curl.exe --fail --silent --show-error --location --retry 3 -o $installer https://github.com/zen-browser/desktop/releases/download/1.22b/zen.installer.exe
+          if ($LASTEXITCODE -or (Get-FileHash -LiteralPath $installer).Hash -ne '7b9b6c789d4a670f2b78ae69864b87366cb3bb859e6f51fe5eafd076f5f37e1c') { throw 'Zen package checksum mismatch' }
+          curl.exe --fail --silent --show-error --location --retry 3 -o $driverZip https://github.com/mozilla/geckodriver/releases/download/v0.37.1/geckodriver-v0.37.1-win64.zip
+          if ($LASTEXITCODE -or (Get-FileHash -LiteralPath $driverZip).Hash -ne 'dfed9315abe8d2fbc1b6161a2ee8002452e79cf05ee92fdc653a4e26bc35edd8') { throw 'Driver checksum mismatch' }
+          $tools = Join-Path $env:RUNNER_TEMP 'preview-tools'
+          Expand-Archive -LiteralPath $driverZip -DestinationPath $tools
+          $tools | Out-File -FilePath $env:GITHUB_PATH -Append
+          $extracted = Join-Path $env:RUNNER_TEMP 'zen-extracted'
+          7z x -y "-o$extracted" $installer | Select-Object -Last 6
+          if ($LASTEXITCODE) { throw 'Zen extraction failed' }
+          $core = Join-Path $extracted 'core'
+          if (!(Test-Path -LiteralPath (Join-Path $core 'zen.exe'))) { throw 'Expected core/zen.exe in official installer' }
+          $preview = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'PrimitivePreview')
+          Copy-Item -LiteralPath $core -Destination (Join-Path $preview.FullName 'zen') -Recurse
+          Copy-Item -LiteralPath 'scripts/windows/Start-Primitive.cmd' -Destination $preview.FullName
+      - name: Apply the shell and exercise the native Windows browser
+        shell: pwsh
+        run: |
+          $zen = Join-Path $env:RUNNER_TEMP 'PrimitivePreview/zen'
+          Get-Content -LiteralPath (Join-Path $zen 'platform.ini')
+          python scripts/primitive_zen_preview.py $zen
+          if ($LASTEXITCODE) { throw 'Preview assembly failed' }
+          python scripts/tests/primitive_zen_preview.py (Join-Path $zen 'zen.exe')
+          if ($LASTEXITCODE) { throw 'Native preview tests failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: primitive-zen-preview-windows-x86_64
+          path: ${{ runner.temp }}/PrimitivePreview/
+          if-no-files-found: error
+          retention-days: 14

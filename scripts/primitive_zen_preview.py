@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the committed Primitive chrome into an extracted, verified Zen 1.22b preview."""
+"""Apply the committed Primitive shell to an extracted, verified Zen 1.22b desktop preview."""
 
 import argparse
 import hashlib
@@ -19,7 +19,7 @@ STYLES = "src/browser/base/content/zen-assets.inc.xhtml"
 
 def overlay(zen):
     jar = zen / "browser/omni.ja"
-    engine = zen / "libxul.so"
+    engine = zen / ("xul.dll" if (zen / "xul.dll").is_file() else "libxul.so")
     with engine.open("rb") as source:
         engine_sha = hashlib.file_digest(source, "sha256").hexdigest()
     manifest = (PRIMITIVE / "jar.inc.mn").read_text()
@@ -68,5 +68,5 @@ def overlay(zen):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("zen", type=Path, help="root of the extracted official Linux x86-64 archive")
+    parser.add_argument("zen", type=Path, help="directory that contains the verified upstream browser and its engine")
     overlay(parser.parse_args().zen)
