@@ -6,6 +6,7 @@ on:
       - "primitive/**"
     paths:
       - "src/zen/primitive/**"
+      - "scripts/tests/primitive_browser_data.test.mjs"
       - "src/zen/common/ZenPreloadedScripts.js"
       - "src/browser/base/content/zen-assets.inc.xhtml"
       - "src/browser/base/content/zen-assets.jar.inc.mn"
@@ -16,6 +17,7 @@ on:
   pull_request:
     paths:
       - "src/zen/primitive/**"
+      - "scripts/tests/primitive_browser_data.test.mjs"
       - "src/zen/common/ZenPreloadedScripts.js"
       - "src/browser/base/content/zen-assets.inc.xhtml"
       - "src/browser/base/content/zen-assets.jar.inc.mn"
@@ -46,3 +48,6 @@ jobs:
 
       - name: Primitive module syntax
         run: npm run test:primitive:syntax
+
+      - name: Verify navigation and window storage
+        run: npm run test:primitive:security

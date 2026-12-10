@@ -14,6 +14,7 @@ from pathlib import Path
 
 EXPECTED_PRIMITIVE_ENTRIES = {
     "chrome/browser/content/browser/primitive/PrimitiveShell.mjs",
+    "chrome/browser/content/browser/primitive/PrimitiveBrowserData.mjs",
     "chrome/browser/content/browser/primitive/PrimitiveExperience.mjs",
     "chrome/browser/content/browser/primitive/PrimitiveToolbar.mjs",
     "chrome/browser/content/browser/primitive/assets/primitive-mark.svg",

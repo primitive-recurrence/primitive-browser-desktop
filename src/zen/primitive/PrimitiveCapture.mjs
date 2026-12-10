@@ -3,6 +3,9 @@
 // a WebExtension. Selection text is sourced from Firefox's existing parent-side
 // context-menu state, avoiding a new cross-process protocol for this UX pass.
 
+const { webURL } = ChromeUtils.importESModule(
+  "chrome://browser/content/primitive/PrimitiveBrowserData.mjs"
+);
 const MENU_ID = "primitive-context-menu";
 const SEPARATOR_ID = "primitive-context-separator";
 
@@ -21,7 +24,7 @@ function contextSelection() {
 
 function currentLink() {
   const menu = window.gContextMenu;
-  return menu?.linkURL || menu?.linkURI?.spec || "";
+  return webURL(menu?.linkURL || menu?.linkURI?.spec);
 }
 
 function createMenuItem(label, action, id) {
@@ -109,8 +112,9 @@ function addCurrentPageToCanvas() {
     return;
   }
   const page = shell.currentPage();
-  shell.addCanvasNode("web", page.title, page.url);
-  shell.notify("Page added to Primitive Canvas.");
+  if (shell.addCanvasNode("web", page.title, page.url)) {
+    shell.notify("Page added to Primitive Canvas.");
+  }
 }
 
 function installContextMenu() {

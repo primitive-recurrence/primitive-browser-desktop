@@ -7,7 +7,9 @@
 // portable state snapshot for later Workspace migration without changing the
 // browser-side storage model in this prototype.
 
-const SYSTEM_PRINCIPAL = Services.scriptSecurityManager.getSystemPrincipal();
+const { webURL } = ChromeUtils.importESModule(
+  "chrome://browser/content/primitive/PrimitiveBrowserData.mjs"
+);
 const SNAPSHOT_VERSION = 1;
 const STATE_KEYS = [
   "pages",
@@ -73,7 +75,7 @@ class PrimitiveNavigation {
   }
 
   captureTabSet() {
-    const tabs = this.openTabs().map((tab, index) => ({
+    const tabs = this.openTabs().filter(tab => webURL(tabUrl(tab))).map((tab, index) => ({
       index,
       title: tabTitle(tab),
       url: tabUrl(tab),
@@ -107,18 +109,20 @@ class PrimitiveNavigation {
 
   restoreLatestTabSet() {
     const set = this.shell.store.read("tabSets", [])[0];
-    if (!set?.tabs?.length) {
+    if (!Array.isArray(set?.tabs) || !set.tabs.length) {
       this.shell.notify("No saved tab set exists yet.");
       return;
     }
 
     let selected = null;
+    let restored = 0;
     for (const record of set.tabs) {
       try {
-        const tab = window.gBrowser.addTab(record.url, {
-          triggeringPrincipal: SYSTEM_PRINCIPAL,
-          userContextId: record.userContextId || 0,
-        });
+        const tab = this.shell.addWebTab(record?.url, record?.userContextId ?? 0);
+        if (!tab) {
+          continue;
+        }
+        restored++;
         if (record.pinned) {
           window.gBrowser.pinTab(tab);
         }
@@ -126,7 +130,7 @@ class PrimitiveNavigation {
           selected = tab;
         }
       } catch (error) {
-        console.warn("[Primitive] Could not restore tab", record.url, error);
+        console.warn("[Primitive] Could not restore tab", error);
       }
     }
 
@@ -134,7 +138,7 @@ class PrimitiveNavigation {
       window.gBrowser.selectedTab = selected;
     }
     this.shell.closeCommand();
-    this.shell.notify(`Restored ${set.tabs.length} tabs from ${set.title}.`);
+    this.shell.notify(`Restored ${restored} of ${set.tabs.length} tabs from ${set.title}.`);
   }
 
   snapshot() {

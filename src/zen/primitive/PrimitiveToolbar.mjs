@@ -11,7 +11,7 @@ const WIDGET_ID = "primitive-toolbar-button";
 function customizableUI() {
   try {
     const module = ChromeUtils.importESModule(
-      "resource:///modules/CustomizableUI.sys.mjs"
+      "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs"
     );
     return module.CustomizableUI || module.default || null;
   } catch (error) {
@@ -28,10 +28,13 @@ function registerPrimitiveWidget() {
 
   // PrimitiveShell installs a conservative fallback before this integration
   // runs. Remove only that DOM node; CustomizableUI owns the final instance.
-  document.getElementById(WIDGET_ID)?.remove();
+  const fallback = document.getElementById(WIDGET_ID);
+  if (fallback?.dataset.primitiveFallback === "true") {
+    fallback.remove();
+  }
 
   try {
-    if (!customizableUIApi.getWidget(WIDGET_ID)) {
+    if (customizableUIApi.getWidget(WIDGET_ID)?.provider !== customizableUIApi.PROVIDER_API) {
       customizableUIApi.createWidget({
         id: WIDGET_ID,
         type: "button",
@@ -40,16 +43,13 @@ function registerPrimitiveWidget() {
         label: "Primitive",
         tooltiptext: "Primitive — browser workspace",
         onCommand(event) {
-          const targetWindow = event?.view || window;
-          targetWindow.gPrimitiveShell?.togglePanel();
+          event.target.ownerGlobal.gPrimitiveShell?.togglePanel();
         },
       });
     }
   } catch (error) {
     console.error("[Primitive] Could not register toolbar widget", error);
-    window.gPrimitiveShell?.notify(
-      "Primitive toolbar registration failed; keyboard shortcuts still work."
-    );
+    window.gPrimitiveShell?.installToolbarButton();
     return;
   }
 

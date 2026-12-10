@@ -6,7 +6,6 @@
 // Keeps layout/search behavior separate from the core shell so upstream Zen
 // conflicts remain small and easy to diagnose during the first executable run.
 
-const PREF_PREFIX = "primitive.browser.shell.";
 const MIN_PANEL_WIDTH = 340;
 const MAX_PANEL_WIDTH = 720;
 const DEFAULT_PANEL_WIDTH = 430;
@@ -35,19 +34,21 @@ async function enhanceSearch(shell) {
     return;
   }
   shell.__primitiveSearchEnhanced = true;
-  const openUrl = shell.openUrl.bind(shell);
+  const openInput = shell.openInput.bind(shell);
 
-  shell.openUrl = async rawValue => {
+  shell.openInput = async rawValue => {
     const value = String(rawValue || "").trim();
     if (!value || isLikelyUrl(value)) {
-      return openUrl(value);
+      return openInput(value);
     }
 
     try {
-      const engine = await lazy.SearchService.getDefault();
+      const engine = shell.store.temporary
+        ? await lazy.SearchService.getDefaultPrivate()
+        : await lazy.SearchService.getDefault();
       const submission = engine?.getSubmission(value, null, "keyword");
       if (submission?.uri?.spec) {
-        return openUrl(submission.uri.spec);
+        return shell.openUrl(submission.uri.spec, submission.postData);
       }
     } catch (error) {
       console.warn("[Primitive] Default search submission unavailable", error);
@@ -74,16 +75,10 @@ class PrimitivePanelLayout {
       MAX_PANEL_WIDTH,
       Math.max(
         MIN_PANEL_WIDTH,
-        Services.prefs.getIntPref(
-          `${PREF_PREFIX}panelWidth`,
-          DEFAULT_PANEL_WIDTH
-        )
+        shell.store.getSetting("panelWidth", DEFAULT_PANEL_WIDTH)
       )
     );
-    this.docked = Services.prefs.getBoolPref(
-      `${PREF_PREFIX}panelDocked`,
-      false
-    );
+    this.docked = shell.store.getSetting("panelDocked", false);
     this.resizeHandle = null;
     this.dockButton = null;
   }
@@ -168,10 +163,7 @@ class PrimitivePanelLayout {
       this.resizeHandle.removeEventListener("pointermove", move);
       this.resizeHandle.removeEventListener("pointerup", up);
       delete this.panel.dataset.resizing;
-      Services.prefs.setIntPref(
-        `${PREF_PREFIX}panelWidth`,
-        Math.round(this.width)
-      );
+      this.shell.store.setSetting("panelWidth", Math.round(this.width));
     };
 
     this.resizeHandle.addEventListener("pointermove", move);
@@ -185,16 +177,13 @@ class PrimitivePanelLayout {
       `${Math.round(this.width)}px`
     );
     if (persist) {
-      Services.prefs.setIntPref(
-        `${PREF_PREFIX}panelWidth`,
-        Math.round(this.width)
-      );
+      this.shell.store.setSetting("panelWidth", Math.round(this.width));
     }
   }
 
   toggleDock() {
     this.docked = !this.docked;
-    Services.prefs.setBoolPref(`${PREF_PREFIX}panelDocked`, this.docked);
+    this.shell.store.setSetting("panelDocked", this.docked);
     this.sync();
     this.shell.notify(
       this.docked

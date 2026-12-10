@@ -86,13 +86,6 @@ class PrimitiveContextIntegration {
   enrichedContext() {
     const base = this.baseCurrentPage();
     const tab = window.gBrowser?.selectedTab;
-    let isPrivate = false;
-    try {
-      isPrivate = Boolean(
-        window.PrivateBrowsingUtils?.isWindowPrivate?.(window)
-      );
-    } catch (_) {}
-
     return {
       ...base,
       workspace: this.workspaceFor(tab),
@@ -100,7 +93,7 @@ class PrimitiveContextIntegration {
         pinned: Boolean(tab?.pinned),
         split: Boolean(tab?.splitView),
         containerId: Number(tab?.userContextId || 0),
-        private: isPrivate,
+        private: this.shell.store.temporary,
       },
     };
   }

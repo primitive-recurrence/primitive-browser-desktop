@@ -38,3 +38,11 @@ if test "$ZEN_RELEASE"; then
     ac_add_options --enable-strip
     export STRIP_FLAGS="--strip-debug --strip-unneeded"
 fi
+
+# An opt-in Linux size build. Keep browser tests available for native acceptance.
+if test "$PRIMITIVE_SIZE_BUILD" = "1"; then
+    ac_add_options --enable-optimize=-Os
+    ac_add_options --disable-debug-symbols
+    ac_add_options --enable-install-strip
+    ac_add_options --enable-strip
+fi
