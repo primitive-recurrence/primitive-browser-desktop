@@ -3,6 +3,9 @@ on:
   push:
     branches: ['primitive/**']
     paths: ['.github/workflows/primitive-source-replay.yml']
+  workflow_run:
+    workflows: ['Primitive Browser full build']
+    types: [completed]
   workflow_dispatch:
     inputs:
       run_id:
@@ -13,6 +16,7 @@ permissions:
   actions: read
 jobs:
   launch:
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.head_repository.full_name == github.repository && startsWith(github.event.workflow_run.head_branch, 'primitive/')) }}
     strategy:
       fail-fast: false
       matrix:
@@ -25,7 +29,7 @@ jobs:
         id: build
         env:
           GH_TOKEN: ${{ github.token }}
-          REQUESTED: ${{ inputs.run_id }}
+          REQUESTED: ${{ inputs.run_id || github.event.workflow_run.id }}
         run: |
           id="$REQUESTED"
           if [ -z "$id" ]; then
