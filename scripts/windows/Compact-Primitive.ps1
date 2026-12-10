@@ -11,6 +11,9 @@ if (!(Test-Path -LiteralPath $exe -PathType Leaf) -or !(Test-Path -LiteralPath $
     throw 'Place this script next to the extracted Primitive preview zen directory.'
 }
 $browser = Get-Item -LiteralPath $browserDir
+if ([IO.DriveInfo]::new($browser.Root.FullName).DriveFormat -ne 'NTFS') {
+    throw 'Windows executable compression requires the preview to be on an NTFS volume.'
+}
 if ($browser.Attributes -band [IO.FileAttributes]::ReparsePoint) {
     throw 'The preview directory must be a regular directory.'
 }

@@ -30,6 +30,14 @@ def storage_size(path):
     return high.value << 32 | low
 
 
+def file_system(directory):
+    name = ctypes.create_unicode_buffer(32)
+    read = ctypes.WinDLL("kernel32", use_last_error=True).GetVolumeInformationW
+    if not read(str(directory.anchor), None, 0, None, None, None, name, len(name)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    return name.value
+
+
 def inventory(root):
     files = {}
     for path in sorted(root.rglob("*")):
@@ -51,13 +59,21 @@ def content_id(items):
 
 def apply(script, mode):
     start = time.perf_counter_ns()
-    proc = subprocess.run(["pwsh", "-NoProfile", "-File", str(script), "-Mode", mode], check=True, capture_output=True)
+    proc = subprocess.run(["pwsh", "-NoProfile", "-File", str(script), "-Mode", mode], capture_output=True)
+    if proc.returncode:
+        sys.stderr.write(proc.stdout.decode(errors="replace") + "\n" + proc.stderr.decode(errors="replace"))
+        proc.check_returncode()
     elapsed = time.perf_counter_ns() - start
     return elapsed, proc.stdout.decode(errors="replace").splitlines()[-8:]
 
 
 def measure(preview, out):
-    temp = Path(os.environ["RUNNER_TEMP"]).resolve()
+    roots = [Path(os.environ["LOCALAPPDATA"]) / "Temp", Path(tempfile.gettempdir()), Path(os.environ["RUNNER_TEMP"])]
+    available = {str(root.resolve()): file_system(root.resolve()) for root in roots if root.is_dir()}
+    print("Test scratch volume formats:", available, flush=True)
+    temp = next((Path(root) for root, fs in available.items() if fs == "NTFS"), None)
+    if temp is None:
+        raise RuntimeError("No writable NTFS scratch volume is available on this runner.")
     scratch = Path(tempfile.mkdtemp(prefix="primitive-wof-", dir=temp)).resolve()
     if not scratch.is_relative_to(temp):
         raise ValueError("expected a disposable hosted-runner directory")
@@ -66,7 +82,6 @@ def measure(preview, out):
     baseline_hash = content_id(baseline)
     total = lambda rows: sum(v["storage_bytes"] for v in rows.values())
     passes = []
-    (out / "baseline-files.json").write_text(json.dumps(baseline, indent=2) + "\n")
     for mode in ["XPRESS8K", "LZX"]:
         directory = scratch / mode
         directory.mkdir()
@@ -75,6 +90,8 @@ def measure(preview, out):
         script = directory / "Compact-Primitive.ps1"
         shutil.copyfile(ROOT / "scripts/windows/Compact-Primitive.ps1", script)
         before = inventory(app)
+        if not passes:
+            (out / "baseline-files.json").write_text(json.dumps(before, indent=2) + "\n")
         if content_id(before) != baseline_hash:
             raise AssertionError("copy changed preview contents")
         elapsed, native_summary = apply(script, mode)
@@ -100,7 +117,7 @@ def measure(preview, out):
     report = {"schema": "primitive.windows-installed-size/1", "system": platform.platform(),
               "scope": "Sum of GetCompressedFileSizeW over regular files, excluding volume metadata, profiles and memory.",
               "files": len(baseline), "logical_bytes": sum(v["logical_bytes"] for v in baseline.values()),
-              "baseline_storage_bytes": total(baseline), "energy_meter": None, "passes": passes}
+              "baseline_storage_bytes": passes[0]["before_storage_bytes"], "scratch_file_system": file_system(temp), "energy_meter": None, "passes": passes}
     (out / "windows-installed-size.json").write_text(json.dumps(report, indent=2) + "\n")
     print("WINDOWS_SIZE " + json.dumps(report))
 
