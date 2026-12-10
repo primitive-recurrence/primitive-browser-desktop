@@ -18,6 +18,12 @@ The 62 regular files in the extracted Windows x86-64 `zen` directory total 434,3
 
 Both modes ran the native toolbar, ordinary navigation and two-private-window test while compressed. All files had their original SHA-256 and size after expansion. The measurement sums the Windows compressed-file-size API for these regular files. Volume metadata, profile storage, working memory and energy were outside the measurement. [Measurement](measurements/zen-1.22b-windows-ntfs.json) · [Per-file observations](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48479594883/artifacts/16370295458)
 
+## What's in the Firefox source tree
+
+Mozilla's verified Firefox 155.0.1 source archive is 811,591,200 bytes. Extracted regular entries total 3,561,332,710 bytes across 473,120 files. The top-level `testing/` directory contributes 778,676,191 bytes. The `third_party/` directory contributes 907,601,619 bytes. Together they account for 47.35% of the unpacked source distribution.
+
+Counting physical lines in the listed C/C++, Rust, JavaScript and WebIDL suffixes gives 38,941,887 lines. That count includes comments, blank lines, generated code, tests and dependencies. The compiled browser's reachable code and behavior need their own measurements. [Full directory inventory, suffixes and hash](measurements/firefox-155.0.1-source-tree.json)
+
 ## Measured Firefox bytes
 
 The verified official Linux x86-64 en-US archive is 87,372,544 bytes. Its regular files total 330,543,808 bytes. One runtime library, `libxul.so`, accounts for 185,928,352 bytes. Each transfer experiment below decoded to the original library SHA-256.
