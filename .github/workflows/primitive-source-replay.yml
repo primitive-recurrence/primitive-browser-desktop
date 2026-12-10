@@ -158,6 +158,10 @@ jobs:
       - name: Verify hosted source revision and software clear configuration
         if: failure()
         run: |
+          mkdir -p .surfer/engine
+          if [ ! -f .surfer/engine/firefox-155.0.1.source.tar.xz ]; then
+            curl -fsSLo .surfer/engine/firefox-155.0.1.source.tar.xz https://archive.mozilla.org/pub/firefox/releases/155.0.1/source/firefox-155.0.1.source.tar.xz
+          fi
           if [ -f .surfer/engine/firefox-155.0.1.source.tar.xz ]; then
             python3 - <<'PY'
           import tarfile
@@ -194,3 +198,16 @@ jobs:
           (Path(os.environ["RUNNER_TEMP"]) / "scissored-acceptance.py").write_text(test)
           PY
           xvfb-run -a python3 "$RUNNER_TEMP/scissored-acceptance.py" "$RUNNER_TEMP/package/unpacked/zen/zen"
+      - name: Compare the X11 OpenGL renderer
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          text = Path("scripts/tests/primitive_zen_preview.py").read_text()
+          default = '"browser.shell.checkDefaultBrowser": False'
+          assert text.count(default) == 1
+          test = text.replace('"args": ["-headless"]', '"args": []').replace(default, default + ', "gfx.webrender.all": True, "gfx.webrender.software": False, "gfx.webrender.reject-software-driver": False')
+          (Path(os.environ["RUNNER_TEMP"]) / "gl-acceptance.py").write_text(test)
+          PY
+          LIBGL_ALWAYS_SOFTWARE=1 MOZ_WEBRENDER=1 xvfb-run -a python3 "$RUNNER_TEMP/gl-acceptance.py" "$RUNNER_TEMP/package/unpacked/zen/zen"
