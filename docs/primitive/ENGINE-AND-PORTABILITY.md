@@ -1,8 +1,10 @@
 # Engine choices for Primitive Browser
 
-The Linux developer preview combines this fork's workspace shell with Zen 1.22b (Firefox 155.0.1). A saved page opens in an ordinary web tab. Private windows keep notes and workspace state in memory. CI launched the native toolbar and Notes, opened a local web page and tested note isolation across two real private windows. [Native test and preview download](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48470020137)
+The Windows x86-64 and Linux x86-64 developer previews combine this fork's workspace shell with Zen 1.22b (Firefox 155.0.1). A saved page opens in an ordinary web tab. Private windows keep notes and workspace state in memory. CI launched the native toolbar and Notes, opened a local web page and tested note isolation across two real private windows. [Native test and preview download](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48470020137)
 
-Extract the archive inside the downloaded artifact. On Linux x86-64, start an isolated preview with `./zen/zen -no-remote -profile "$(mktemp -d)"`. The Actions source-build job also compiles the fork with an opt-in size profile. Its own artifact and test results are tracked in the build run. [Source build](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48466280520)
+On Windows x86-64, extract the ZIP and run `Start-Primitive.cmd`. The launcher uses a dedicated preview profile under `%LOCALAPPDATA%\Primitive\ZenPreview`. Windows CI exercised the toolbar, Notes, navigation and private-window checks on the packaged browser. [Windows preview ZIP](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48470690290/artifacts/16364834157)
+
+For Linux, extract the archive inside the downloaded artifact. On Linux x86-64, start an isolated preview with `./zen/zen -no-remote -profile "$(mktemp -d)"`. The Actions source-build job also compiles the fork with an opt-in size profile. Its own artifact and test results are tracked in the build run. [Source build](https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48466280520)
 
 ## Measured Firefox bytes
 

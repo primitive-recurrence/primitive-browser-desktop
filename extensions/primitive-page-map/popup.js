@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy was not distributed with this file, see
  * https://mozilla.org/MPL/2.0/. */
 
+import { targetForLink } from "./selection.mjs";
+
 const api = globalThis.browser ?? globalThis.chrome;
 const byId = id => document.getElementById(id);
 const status = byId("status");
@@ -40,7 +42,7 @@ byId("open").addEventListener("click", async () => {
       status.textContent = "The page changed. Reopen its map.";
       return;
     }
-    const url = new URL(pageMap.links[byId("links").selectedIndex][1]);
+    const url = new URL(targetForLink(pageMap, byId("links").selectedIndex + 1));
     if (["https:", "http:"].includes(url.protocol) && !url.username && !url.password) {
       await api.tabs.update(sourceTab, { url: url.href });
       window.close();

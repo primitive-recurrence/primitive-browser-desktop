@@ -7,7 +7,9 @@ const path = require("node:path");
 const { setTimeout: delay } = require("node:timers/promises");
 const { chromium, firefox, webkit } = require("playwright");
 
-const extension = path.resolve(__dirname, "../../extensions/primitive-page-map");
+const extension = process.env.PRIMITIVE_PAGE_MAP_DIR
+  ? path.resolve(process.env.PRIMITIVE_PAGE_MAP_DIR)
+  : path.resolve(__dirname, "../../extensions/primitive-page-map");
 const fixture = `<!doctype html><meta charset="utf-8"><title>Engine guide</title>
 <h1>Engine guide</h1><h2>Documentation</h2>
 <a href="/layout">Layout reference</a><a href="/layout">Duplicate</a>
@@ -100,7 +102,7 @@ async function chromiumAddon(root, url) {
 
 async function firefoxAddon(root, url) {
   const zip = path.join(root, "page-map.xpi");
-  execFileSync("zip", ["-q", zip, "manifest.json", "observe.js", "popup.js", "popup.html", "popup.css"], { cwd: extension });
+  execFileSync("zip", ["-q", "-r", zip, "."], { cwd: extension });
   const driver = spawn("geckodriver", ["--host", "127.0.0.1", "--port", "4444", "--allow-system-access"], { stdio: "inherit" });
   let session;
   async function request(method, endpoint, body) {

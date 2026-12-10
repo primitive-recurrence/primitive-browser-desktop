@@ -38,7 +38,7 @@ jobs:
           xvfb-run -a bash -c 'openbox >/dev/null 2>&1 & exec node scripts/tests/primitive_page_map.cjs'
       - name: Package the tested extension
         working-directory: extensions/primitive-page-map
-        run: zip -q "$RUNNER_TEMP/primitive-page-map.zip" manifest.json observe.js popup.js popup.html popup.css
+        run: zip -q "$RUNNER_TEMP/primitive-page-map.zip" manifest.json observe.js popup.js popup.html popup.css selection.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: primitive-page-map
