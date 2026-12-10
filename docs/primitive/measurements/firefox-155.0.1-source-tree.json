@@ -1,0 +1,416 @@
+{
+  "schema": "primitive.firefox-source-inventory/1",
+  "source": "https://archive.mozilla.org/pub/firefox/releases/155.0.1/source/firefox-155.0.1.source.tar.xz",
+  "archive_bytes": 811591200,
+  "archive_sha256": "7548acd4788d4d0dce7ef9e14e62f7041df8746d9cfe4c05e923747954370d13",
+  "selected_suffixes": [
+    ".c",
+    ".cc",
+    ".cpp",
+    ".cxx",
+    ".h",
+    ".hpp",
+    ".js",
+    ".mjs",
+    ".rs",
+    ".webidl"
+  ],
+  "scope": "Original Mozilla source tar, regular entries only. Physical lines include comments, generated sources, vendored code and test sources. Directories are literal release roots, not runtime reachability.",
+  "elapsed_ns": 40018150375,
+  "whole_system_joules": null,
+  "total": {
+    "regular_files": 473120,
+    "regular_bytes": 3561332710,
+    "selected_source_files": 213255,
+    "selected_source_bytes": 1432775835,
+    "selected_source_lines": 38941887
+  },
+  "roots": {
+    "(root files)": {
+      "regular_files": 65,
+      "regular_bytes": 1383429,
+      "selected_source_files": 11,
+      "selected_source_bytes": 245141,
+      "selected_source_lines": 4933
+    },
+    ".agents": {
+      "regular_files": 44,
+      "regular_bytes": 318922,
+      "selected_source_files": 0,
+      "selected_source_bytes": 0,
+      "selected_source_lines": 0
+    },
+    ".cargo": {
+      "regular_files": 2,
+      "regular_bytes": 7832,
+      "selected_source_files": 0,
+      "selected_source_bytes": 0,
+      "selected_source_lines": 0
+    },
+    ".claude": {
+      "regular_files": 45,
+      "regular_bytes": 319183,
+      "selected_source_files": 0,
+      "selected_source_bytes": 0,
+      "selected_source_lines": 0
+    },
+    ".codex": {
+      "regular_files": 1,
+      "regular_bytes": 245,
+      "selected_source_files": 0,
+      "selected_source_bytes": 0,
+      "selected_source_lines": 0
+    },
+    ".github": {
+      "regular_files": 2,
+      "regular_bytes": 4846,
+      "selected_source_files": 0,
+      "selected_source_bytes": 0,
+      "selected_source_lines": 0
+    },
+    ".vscode": {
+      "regular_files": 2,
+      "regular_bytes": 5396,
+      "selected_source_files": 0,
+      "selected_source_bytes": 0,
+      "selected_source_lines": 0
+    },
+    ".zed": {
+      "regular_files": 1,
+      "regular_bytes": 581,
+      "selected_source_files": 0,
+      "selected_source_bytes": 0,
+      "selected_source_lines": 0
+    },
+    "accessible": {
+      "regular_files": 1193,
+      "regular_bytes": 7386839,
+      "selected_source_files": 663,
+      "selected_source_bytes": 4789071,
+      "selected_source_lines": 151503
+    },
+    "browser": {
+      "regular_files": 11182,
+      "regular_bytes": 117946472,
+      "selected_source_files": 6208,
+      "selected_source_bytes": 54198179,
+      "selected_source_lines": 1713451
+    },
+    "build": {
+      "regular_files": 725,
+      "regular_bytes": 4327447,
+      "selected_source_files": 256,
+      "selected_source_bytes": 926351,
+      "selected_source_lines": 24749
+    },
+    "caps": {
+      "regular_files": 69,
+      "regular_bytes": 432631,
+      "selected_source_files": 42,
+      "selected_source_bytes": 348725,
+      "selected_source_lines": 10827
+    },
+    "chrome": {
+      "regular_files": 42,
+      "regular_bytes": 89761,
+      "selected_source_files": 23,
+      "selected_source_bytes": 80053,
+      "selected_source_lines": 2570
+    },
+    "config": {
+      "regular_files": 128,
+      "regular_bytes": 13311275,
+      "selected_source_files": 19,
+      "selected_source_bytes": 67022,
+      "selected_source_lines": 2302
+    },
+    "devtools": {
+      "regular_files": 9673,
+      "regular_bytes": 94693579,
+      "selected_source_files": 6208,
+      "selected_source_bytes": 44283824,
+      "selected_source_lines": 1248723
+    },
+    "docs": {
+      "regular_files": 785,
+      "regular_bytes": 9310732,
+      "selected_source_files": 2,
+      "selected_source_bytes": 2819,
+      "selected_source_lines": 92
+    },
+    "docshell": {
+      "regular_files": 820,
+      "regular_bytes": 2827990,
+      "selected_source_files": 202,
+      "selected_source_bytes": 1990193,
+      "selected_source_lines": 58396
+    },
+    "dom": {
+      "regular_files": 32120,
+      "regular_bytes": 269109995,
+      "selected_source_files": 9179,
+      "selected_source_bytes": 81717002,
+      "selected_source_lines": 2317121
+    },
+    "editor": {
+      "regular_files": 958,
+      "regular_bytes": 8136500,
+      "selected_source_files": 139,
+      "selected_source_bytes": 5452254,
+      "selected_source_lines": 136833
+    },
+    "extensions": {
+      "regular_files": 847,
+      "regular_bytes": 3655683,
+      "selected_source_files": 129,
+      "selected_source_bytes": 1507289,
+      "selected_source_lines": 45473
+    },
+    "gfx": {
+      "regular_files": 6706,
+      "regular_bytes": 69133867,
+      "selected_source_files": 3679,
+      "selected_source_bytes": 46394756,
+      "selected_source_lines": 1321391
+    },
+    "gradle": {
+      "regular_files": 4,
+      "regular_bytes": 69200,
+      "selected_source_files": 0,
+      "selected_source_bytes": 0,
+      "selected_source_lines": 0
+    },
+    "hal": {
+      "regular_files": 48,
+      "regular_bytes": 176907,
+      "selected_source_files": 44,
+      "selected_source_bytes": 135376,
+      "selected_source_lines": 4285
+    },
+    "image": {
+      "regular_files": 1772,
+      "regular_bytes": 18859366,
+      "selected_source_files": 201,
+      "selected_source_bytes": 2532691,
+      "selected_source_lines": 72476
+    },
+    "intl": {
+      "regular_files": 8171,
+      "regular_bytes": 172028438,
+      "selected_source_files": 2351,
+      "selected_source_bytes": 28985285,
+      "selected_source_lines": 775547
+    },
+    "ipc": {
+      "regular_files": 892,
+      "regular_bytes": 6352713,
+      "selected_source_files": 525,
+      "selected_source_bytes": 4997106,
+      "selected_source_lines": 163386
+    },
+    "js": {
+      "regular_files": 72645,
+      "regular_bytes": 219056967,
+      "selected_source_files": 71808,
+      "selected_source_bytes": 198800662,
+      "selected_source_lines": 6337576
+    },
+    "layout": {
+      "regular_files": 24284,
+      "regular_bytes": 71424661,
+      "selected_source_files": 916,
+      "selected_source_bytes": 16849910,
+      "selected_source_lines": 458090
+    },
+    "media": {
+      "regular_files": 3462,
+      "regular_bytes": 64489821,
+      "selected_source_files": 2776,
+      "selected_source_bytes": 52557171,
+      "selected_source_lines": 1260230
+    },
+    "memory": {
+      "regular_files": 112,
+      "regular_bytes": 846363,
+      "selected_source_files": 56,
+      "selected_source_bytes": 721361,
+      "selected_source_lines": 21584
+    },
+    "mfbt": {
+      "regular_files": 234,
+      "regular_bytes": 2327440,
+      "selected_source_files": 222,
+      "selected_source_bytes": 2280906,
+      "selected_source_lines": 66227
+    },
+    "mobile": {
+      "regular_files": 14854,
+      "regular_bytes": 130578053,
+      "selected_source_files": 218,
+      "selected_source_bytes": 920428,
+      "selected_source_lines": 30020
+    },
+    "modules": {
+      "regular_files": 1081,
+      "regular_bytes": 13960124,
+      "selected_source_files": 854,
+      "selected_source_bytes": 12409411,
+      "selected_source_lines": 354610
+    },
+    "mozglue": {
+      "regular_files": 246,
+      "regular_bytes": 3411764,
+      "selected_source_files": 210,
+      "selected_source_bytes": 3287913,
+      "selected_source_lines": 85864
+    },
+    "netwerk": {
+      "regular_files": 2482,
+      "regular_bytes": 22223565,
+      "selected_source_files": 1787,
+      "selected_source_bytes": 18336919,
+      "selected_source_lines": 572061
+    },
+    "nsprpub": {
+      "regular_files": 508,
+      "regular_bytes": 4974739,
+      "selected_source_files": 379,
+      "selected_source_bytes": 4166802,
+      "selected_source_lines": 141319
+    },
+    "other-licenses": {
+      "regular_files": 822,
+      "regular_bytes": 7293297,
+      "selected_source_files": 573,
+      "selected_source_bytes": 3351002,
+      "selected_source_lines": 126269
+    },
+    "parser": {
+      "regular_files": 599,
+      "regular_bytes": 4260440,
+      "selected_source_files": 162,
+      "selected_source_bytes": 2274344,
+      "selected_source_lines": 63589
+    },
+    "python": {
+      "regular_files": 1639,
+      "regular_bytes": 15160484,
+      "selected_source_files": 177,
+      "selected_source_bytes": 10648,
+      "selected_source_lines": 376
+    },
+    "remote": {
+      "regular_files": 1108,
+      "regular_bytes": 8656902,
+      "selected_source_files": 365,
+      "selected_source_bytes": 2637469,
+      "selected_source_lines": 87280
+    },
+    "security": {
+      "regular_files": 7222,
+      "regular_bytes": 213760331,
+      "selected_source_files": 2527,
+      "selected_source_bytes": 52149896,
+      "selected_source_lines": 1453497
+    },
+    "services": {
+      "regular_files": 539,
+      "regular_bytes": 11838015,
+      "selected_source_files": 320,
+      "selected_source_bytes": 3636004,
+      "selected_source_lines": 117479
+    },
+    "servo": {
+      "regular_files": 409,
+      "regular_bytes": 6242716,
+      "selected_source_files": 372,
+      "selected_source_bytes": 5943316,
+      "selected_source_lines": 171732
+    },
+    "startupcache": {
+      "regular_files": 14,
+      "regular_bytes": 68919,
+      "selected_source_files": 8,
+      "selected_source_bytes": 64591,
+      "selected_source_lines": 1930
+    },
+    "storage": {
+      "regular_files": 171,
+      "regular_bytes": 1028539,
+      "selected_source_files": 133,
+      "selected_source_bytes": 875853,
+      "selected_source_lines": 27142
+    },
+    "supply-chain": {
+      "regular_files": 4,
+      "regular_bytes": 437190,
+      "selected_source_files": 0,
+      "selected_source_bytes": 0,
+      "selected_source_lines": 0
+    },
+    "taskcluster": {
+      "regular_files": 1225,
+      "regular_bytes": 65039694,
+      "selected_source_files": 9,
+      "selected_source_bytes": 60911,
+      "selected_source_lines": 1965
+    },
+    "testing": {
+      "regular_files": 198043,
+      "regular_bytes": 778676191,
+      "selected_source_files": 62955,
+      "selected_source_bytes": 192005118,
+      "selected_source_lines": 4283639
+    },
+    "third_party": {
+      "regular_files": 49940,
+      "regular_bytes": 907601619,
+      "selected_source_files": 27667,
+      "selected_source_bytes": 471646354,
+      "selected_source_lines": 12177853
+    },
+    "toolkit": {
+      "regular_files": 11091,
+      "regular_bytes": 170818922,
+      "selected_source_files": 6482,
+      "selected_source_bytes": 88239993,
+      "selected_source_lines": 2433010
+    },
+    "tools": {
+      "regular_files": 1494,
+      "regular_bytes": 13534465,
+      "selected_source_files": 679,
+      "selected_source_bytes": 3939511,
+      "selected_source_lines": 112816
+    },
+    "uriloader": {
+      "regular_files": 211,
+      "regular_bytes": 1306299,
+      "selected_source_files": 119,
+      "selected_source_bytes": 1116709,
+      "selected_source_lines": 33454
+    },
+    "widget": {
+      "regular_files": 1209,
+      "regular_bytes": 13321577,
+      "selected_source_files": 799,
+      "selected_source_bytes": 9112049,
+      "selected_source_lines": 258375
+    },
+    "xpcom": {
+      "regular_files": 1151,
+      "regular_bytes": 8869149,
+      "selected_source_files": 787,
+      "selected_source_bytes": 6514781,
+      "selected_source_lines": 203359
+    },
+    "xpfe": {
+      "regular_files": 24,
+      "regular_bytes": 234635,
+      "selected_source_files": 14,
+      "selected_source_bytes": 212666,
+      "selected_source_lines": 6483
+    }
+  },
+  "run_url": "https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48483298611"
+}

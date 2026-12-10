@@ -1,0 +1,62 @@
+{
+  "schema": "primitive.windows-installed-size/1",
+  "system": "Windows-2025Server-10.0.26100-SP0",
+  "scope": "Sum of GetCompressedFileSizeW over regular files, excluding volume metadata, profiles and memory.",
+  "files": 62,
+  "logical_bytes": 434322114,
+  "baseline_storage_bytes": 434322114,
+  "scratch_file_system": "NTFS",
+  "energy_meter": null,
+  "passes": [
+    {
+      "method": "XPRESS8K",
+      "completed_logical_bytes": 434322114,
+      "before_storage_bytes": 434322114,
+      "after_storage_bytes": 218671263,
+      "xul_before_bytes": 173718384,
+      "xul_after_bytes": 95670272,
+      "transform_ns": 3494324500,
+      "native_acceptance_ns": 6770582800,
+      "content_manifest_sha256": "3dc2149e5c8f92f97619cd7c486ec4436f8db23af250265e2d980faa6417b295",
+      "compact_output_tail": [
+        "",
+        "",
+        " Compressing files in C:\\Users\\runneradmin\\AppData\\Local\\Temp\\primitive-wof-axkd__pj\\XPRESS8K\\zen\\uninstall\\",
+        "",
+        "",
+        "62 files within 14 directories were compressed.",
+        "434,322,114 total bytes of data are stored in 218,671,263 bytes.",
+        "The compression ratio is 2.0 to 1."
+      ],
+      "whole_system_joules": null,
+      "expand_ns": 4339348400,
+      "expanded_storage_bytes": 434322114
+    },
+    {
+      "method": "LZX",
+      "completed_logical_bytes": 434322114,
+      "before_storage_bytes": 434322114,
+      "after_storage_bytes": 165846763,
+      "xul_before_bytes": 173718384,
+      "xul_after_bytes": 72347648,
+      "transform_ns": 22009764900,
+      "native_acceptance_ns": 6630691400,
+      "content_manifest_sha256": "3dc2149e5c8f92f97619cd7c486ec4436f8db23af250265e2d980faa6417b295",
+      "compact_output_tail": [
+        "",
+        "",
+        " Compressing files in C:\\Users\\runneradmin\\AppData\\Local\\Temp\\primitive-wof-axkd__pj\\LZX\\zen\\uninstall\\",
+        "",
+        "",
+        "62 files within 14 directories were compressed.",
+        "434,322,114 total bytes of data are stored in 165,846,763 bytes.",
+        "The compression ratio is 2.6 to 1."
+      ],
+      "whole_system_joules": null,
+      "expand_ns": 4226907200,
+      "expanded_storage_bytes": 434322114
+    }
+  ],
+  "run_url": "https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48479594883",
+  "per_file_artifact": "https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48479594883/artifacts/16370295458"
+}

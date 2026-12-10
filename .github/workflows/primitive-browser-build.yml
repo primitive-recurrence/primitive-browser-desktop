@@ -4,11 +4,43 @@ permissions:
   contents: read
 
 on:
+  push:
+    branches:
+      - "primitive/**"
+    paths:
+      - "src/zen/primitive/**"
+      - "src/zen/tests/primitive/**"
+      - "src/zen/tests/moz.build"
+      - "src/browser/components/customizableui/CustomizableUI-sys-mjs.patch"
+      - "src/browser/themes/shared/privatebrowsing/favicon.svg"
+      - "configs/linux/mozconfig"
+      - "scripts/primitive_artifact_check.py"
+      - "scripts/primitive_omnijar.py"
+      - "scripts/tests/primitive_zen_preview.py"
+      - "locales/en-US/browser/**"
+      - "scripts/copy_language_pack.py"
+      - "src/zen/common/ZenPreloadedScripts.js"
+      - "src/browser/base/content/zen-assets.inc.xhtml"
+      - "src/browser/base/content/zen-assets.jar.inc.mn"
+      - "scripts/primitive_smoke_check.py"
+      - "package.json"
+      - "surfer.json"
+      - ".github/workflows/primitive-browser-build.yml"
   pull_request:
     branches:
       - dev
     paths:
       - "src/zen/primitive/**"
+      - "src/zen/tests/primitive/**"
+      - "src/zen/tests/moz.build"
+      - "src/browser/components/customizableui/CustomizableUI-sys-mjs.patch"
+      - "src/browser/themes/shared/privatebrowsing/favicon.svg"
+      - "configs/linux/mozconfig"
+      - "scripts/primitive_artifact_check.py"
+      - "scripts/primitive_omnijar.py"
+      - "scripts/tests/primitive_zen_preview.py"
+      - "locales/en-US/browser/**"
+      - "scripts/copy_language_pack.py"
       - "src/zen/common/ZenPreloadedScripts.js"
       - "src/browser/base/content/zen-assets.inc.xhtml"
       - "src/browser/base/content/zen-assets.jar.inc.mn"
@@ -25,12 +57,14 @@ jobs:
   full-build:
     name: Firefox import and compile
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 355
+    env:
+      PRIMITIVE_SIZE_BUILD: '1'
     steps:
       - name: Checkout PR head
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           submodules: recursive
 
       - name: Setup Node.js
@@ -80,6 +114,9 @@ jobs:
       - name: Import Primitive patches
         run: npm run import
 
+      - name: Install the fork's en-US browser localization
+        run: python3 scripts/copy_language_pack.py en-US
+
       - name: Explain license scope
         run: |
           echo "Skipping repo-wide surfer license-check as a release blocker."
@@ -89,26 +126,39 @@ jobs:
       - name: Compile Firefox fork
         run: npm run build
 
-      - name: Package Primitive Browser release candidate
-        env:
-          SURFER_COMPAT: x86_64
-          ZEN_GA_DISABLE_PGO: true
+      - name: Package the tested compiler output
+        id: package
+        working-directory: engine
         run: |
-          export SURFER_PLATFORM="linux"
-          export ZEN_RELEASE=1
-          npm run package
-          archive="$(find dist -maxdepth 1 -type f -name 'zen-*.tar.xz' -print -quit)"
-          test -n "$archive"
-          test -s "$archive"
-          cp "$archive" primitive-browser-v0.1-linux-x86_64.tar.xz
+          ./mach package
+          ./mach environment --format json --output "$RUNNER_TEMP/primitive-build-env.json"
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import shutil
+
+          objdir = Path(json.loads((Path(os.environ["RUNNER_TEMP"]) / "primitive-build-env.json").read_text())["topobjdir"])
+          archives = sorted((objdir / "dist").glob("*.tar.xz"))
+          if len(archives) != 1:
+              raise SystemExit(f"Expected one built Linux package under {objdir / 'dist'}, found {archives}")
+          shutil.copyfile(archives[0], Path(os.environ["GITHUB_WORKSPACE"]) / "primitive-browser-v0.1-linux-x86_64.tar.xz")
+          PY
 
       - name: Verify runnable artifact
         env:
-          PRIMITIVE_BUILD_SHA: ${{ github.event.pull_request.head.sha }}
+          PRIMITIVE_BUILD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           python3 scripts/primitive_artifact_check.py \
             primitive-browser-v0.1-linux-x86_64.tar.xz \
             --output primitive-browser-v0.1-linux-x86_64.metadata.json
+
+      - name: Measure the packaged fork's engine
+        env:
+          PRIMITIVE_BUILD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python3 scripts/primitive_engine_size.py primitive-browser-v0.1-linux-x86_64.tar.xz --source "$PRIMITIVE_BUILD_SHA" --output primitive-engine-size.json
+          cat primitive-engine-size.json
 
       - name: Upload runnable Primitive Browser artifact
         uses: actions/upload-artifact@v4
@@ -117,5 +167,25 @@ jobs:
           path: |
             primitive-browser-v0.1-linux-x86_64.tar.xz
             primitive-browser-v0.1-linux-x86_64.metadata.json
+            primitive-engine-size.json
           if-no-files-found: error
           retention-days: 14
+
+      - name: Extract the compiled desktop engine
+        run: |
+          mkdir -p "$RUNNER_TEMP/primitive-built-preview"
+          tar -xf primitive-browser-v0.1-linux-x86_64.tar.xz -C "$RUNNER_TEMP/primitive-built-preview"
+          binary="$(find "$RUNNER_TEMP/primitive-built-preview" -type f -name zen -print -quit)"
+          test -x "$binary"
+
+      - name: Launch the compiled desktop on its supported Mesa X11 backend
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          MOZ_WEBRENDER: '1'
+        run: xvfb-run -a python3 scripts/tests/primitive_zen_preview.py "$RUNNER_TEMP/primitive-built-preview/zen/zen" --mesa-x11
+
+      - name: Check native navigation and private-window isolation
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        timeout-minutes: 15
+        run: xvfb-run -a npm test -- primitive --headless

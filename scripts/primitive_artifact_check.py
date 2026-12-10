@@ -12,8 +12,13 @@ import tarfile
 import zipfile
 from pathlib import Path
 
+from primitive_omnijar import open_omnijar
+
 EXPECTED_PRIMITIVE_ENTRIES = {
+    "localization/en-US/browser/zen-general.ftl",
+    "localization/en-US/browser/browser.ftl",
     "chrome/browser/content/browser/primitive/PrimitiveShell.mjs",
+    "chrome/browser/content/browser/primitive/PrimitiveBrowserData.mjs",
     "chrome/browser/content/browser/primitive/PrimitiveExperience.mjs",
     "chrome/browser/content/browser/primitive/PrimitiveToolbar.mjs",
     "chrome/browser/content/browser/primitive/assets/primitive-mark.svg",
@@ -37,7 +42,7 @@ def sha256(path: Path) -> str:
 
 def primitive_entries_in_omnijar(stream: io.BufferedReader) -> set[str]:
     try:
-        with zipfile.ZipFile(io.BytesIO(stream.read())) as archive:
+        with open_omnijar(stream.read()) as archive:
             names = set(archive.namelist())
     except zipfile.BadZipFile:
         return set()

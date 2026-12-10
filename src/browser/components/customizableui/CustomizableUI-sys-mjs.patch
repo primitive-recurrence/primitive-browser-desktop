@@ -202,7 +202,7 @@ index 6d1885a54815d10b3a4e79f7e5acd61ab3abb159..3d6e092e7ed126cdee8c32229df2cfa1
      );
      totalAvailWidth = Math.ceil(totalAvailWidth);
 -    let isOverflowing = targetContentWidth > totalAvailWidth;
-+    if (this.#target.id == 'nav-bar-customization-target' && 
++    if (gBuildWindows.has(win) && this.#target.id == 'nav-bar-customization-target' &&
 +        win.gZenVerticalTabsManager._hasSetSingleToolbar &&
 +        Services.prefs.getBoolPref("zen.view.overflow-webext-toolbar", true) &&
 +       !win.document.documentElement.hasAttribute("zen-creating-workspace") &&

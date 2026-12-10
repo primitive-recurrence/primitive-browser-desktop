@@ -1,0 +1,41 @@
+{
+  "input_sha256": "88026320a6474ecd6a28b790bfac3a555774f07af9132acb08e14209be12f5d1",
+  "whole_system_joules": null,
+  "strip_version": "GNU strip (GNU Binutils for Ubuntu) 2.46",
+  "fixture": "120x80 headless document; inline JavaScript sets the root CSS background",
+  "passes": [
+    {
+      "mode": "baseline",
+      "input_bytes": 185928352,
+      "installed_bytes": 185928352,
+      "delta_bytes": 0,
+      "sha256": "88026320a6474ecd6a28b790bfac3a555774f07af9132acb08e14209be12f5d1",
+      "transform_elapsed_ns": null,
+      "cpu_package_counters": [],
+      "paint_png_sha256": "98ea42b4395593d979dcd8411b41211e7f0f9225b0e235b2e67e2df83907878c",
+      "paint_pass": true
+    },
+    {
+      "mode": "strip-debug",
+      "input_bytes": 185928352,
+      "installed_bytes": 185928352,
+      "delta_bytes": 0,
+      "sha256": "a394fe4ec0c9cea34efe522f52041d17c365e5478b21a79ad30a4ecfa2d1cbed",
+      "transform_elapsed_ns": 163838051,
+      "cpu_package_counters": [],
+      "paint_png_sha256": "98ea42b4395593d979dcd8411b41211e7f0f9225b0e235b2e67e2df83907878c",
+      "paint_pass": true
+    },
+    {
+      "mode": "strip-unneeded",
+      "input_bytes": 185928352,
+      "installed_bytes": 185928352,
+      "delta_bytes": 0,
+      "sha256": "a394fe4ec0c9cea34efe522f52041d17c365e5478b21a79ad30a4ecfa2d1cbed",
+      "transform_elapsed_ns": 149283700,
+      "cpu_package_counters": [],
+      "paint_png_sha256": "98ea42b4395593d979dcd8411b41211e7f0f9225b0e235b2e67e2df83907878c",
+      "paint_pass": true
+    }
+  ]
+}

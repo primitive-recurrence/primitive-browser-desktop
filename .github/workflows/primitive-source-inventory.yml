@@ -1,0 +1,32 @@
+name: Measure Firefox source composition
+on:
+  workflow_dispatch:
+  push:
+    branches: ['primitive/**']
+    paths: ['scripts/primitive_source_inventory.py', '.github/workflows/primitive-source-inventory.yml']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify Mozilla's matching source archive
+        working-directory: ${{ runner.temp }}
+        run: |
+          version="$(jq -er '.version.version | select(test("^[0-9]+([.][0-9]+)+$"))' "$GITHUB_WORKSPACE/surfer.json")"
+          base="https://archive.mozilla.org/pub/firefox/releases/$version"
+          rel="source/firefox-$version.source.tar.xz"
+          curl -fsSL --retry 2 "$base/SHA256SUMS" -o sums.txt
+          curl -fsSL --retry 2 "$base/$rel" -o source.tar.xz
+          awk -v rel="$rel" '$2 == rel { print $1 "  source.tar.xz" }' sums.txt > selected.sha256
+          test "$(wc -l < selected.sha256)" -eq 1
+          sha256sum --check selected.sha256
+          echo "SOURCE_URL=$base/$rel" >> "$GITHUB_ENV"
+      - name: Inventory release directories and source lines
+        run: python3 scripts/primitive_source_inventory.py "$RUNNER_TEMP/source.tar.xz" --source "$SOURCE_URL" --output source-inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firefox-source-inventory
+          path: source-inventory.json

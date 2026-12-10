@@ -7,7 +7,15 @@
 
 const HTML_NS = "http://www.w3.org/1999/xhtml";
 const PREF_PREFIX = "primitive.browser.shell.";
-const SYSTEM_PRINCIPAL = Services.scriptSecurityManager.getSystemPrincipal();
+const { PrimitiveStore, webURL } = ChromeUtils.importESModule(
+  "chrome://browser/content/primitive/PrimitiveBrowserData.mjs"
+);
+const BUILTIN_PAGES = new Set([
+  "about:newtab",
+  "about:downloads",
+  "about:preferences",
+  "about:addons",
+]);
 
 const SURFACES = [
   ["home", "⌂", "Home"],
@@ -97,50 +105,23 @@ function shorten(value, limit = 82) {
   return value.length > limit ? `${value.slice(0, limit - 1)}…` : value;
 }
 
-class PrimitiveStore {
-  read(key, fallback) {
-    try {
-      const raw = Services.prefs.getStringPref(`${PREF_PREFIX}${key}`, "");
-      return raw ? JSON.parse(raw) : fallback;
-    } catch (error) {
-      console.warn(`[Primitive] Could not read ${key}`, error);
-      return fallback;
+function storeForWindow() {
+  try {
+    const { PrivateBrowsingUtils: privacy } = ChromeUtils.importESModule(
+      "resource://gre/modules/PrivateBrowsingUtils.sys.mjs"
+    );
+    if (privacy.isWindowPrivate(window) === false) {
+      return new PrimitiveStore(Services.prefs.getBranch(PREF_PREFIX));
     }
+  } catch (error) {
+    console.warn("[Primitive] Using temporary window storage", error);
   }
-
-  write(key, value) {
-    try {
-      Services.prefs.setStringPref(
-        `${PREF_PREFIX}${key}`,
-        JSON.stringify(value)
-      );
-      return true;
-    } catch (error) {
-      console.error(`[Primitive] Could not persist ${key}`, error);
-      return false;
-    }
-  }
-
-  get panelOpen() {
-    return Services.prefs.getBoolPref(`${PREF_PREFIX}panelOpen`, false);
-  }
-
-  set panelOpen(value) {
-    Services.prefs.setBoolPref(`${PREF_PREFIX}panelOpen`, Boolean(value));
-  }
-
-  get mode() {
-    return Services.prefs.getStringPref(`${PREF_PREFIX}mode`, "home");
-  }
-
-  set mode(value) {
-    Services.prefs.setStringPref(`${PREF_PREFIX}mode`, value);
-  }
+  return new PrimitiveStore();
 }
 
 class PrimitiveBrowserShell {
   constructor() {
-    this.store = new PrimitiveStore();
+    this.store = storeForWindow();
     this.root = null;
     this.panel = null;
     this.panelBody = null;
@@ -229,21 +210,21 @@ class PrimitiveBrowserShell {
         icon: "↓",
         title: "Downloads",
         detail: "Open Firefox downloads",
-        run: () => this.openUrl("about:downloads"),
+        run: () => this.openBuiltin("about:downloads"),
       },
       {
         group: "Tools",
         icon: "⚙",
         title: "Browser settings",
         detail: "Open Firefox / Zen preferences",
-        run: () => this.openUrl("about:preferences"),
+        run: () => this.openBuiltin("about:preferences"),
       },
       {
         group: "Tools",
         icon: "⊕",
         title: "Extensions",
         detail: "Open browser add-ons",
-        run: () => this.openUrl("about:addons"),
+        run: () => this.openBuiltin("about:addons"),
       },
     ];
   }
@@ -321,6 +302,7 @@ class PrimitiveBrowserShell {
 
     const toolbarButton = document.createXULElement("toolbarbutton");
     toolbarButton.id = "primitive-toolbar-button";
+    toolbarButton.dataset.primitiveFallback = "true";
     toolbarButton.className = "toolbarbutton-1 chromeclass-toolbar-additional";
     toolbarButton.setAttribute("label", "Primitive");
     toolbarButton.setAttribute(
@@ -348,36 +330,50 @@ class PrimitiveBrowserShell {
     return { title, url, host };
   }
 
-  openUrl(rawUrl) {
-    let url = rawUrl.trim();
-    if (!url) {
-      return;
+  addWebTab(
+    value,
+    userContextId = window.gBrowser.selectedTab?.userContextId ?? 0,
+    postData = null
+  ) {
+    const url = webURL(value);
+    if (
+      !url ||
+      !Number.isInteger(userContextId) ||
+      userContextId < 0 ||
+      userContextId > 0xffffffff
+    ) {
+      return null;
     }
-    if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) {
-      url = `https://${url}`;
-    }
+    return window.gBrowser.addWebTab(url, { userContextId, postData });
+  }
+
+  openUrl(value, postData = null) {
     try {
-      const tab = window.gBrowser.addTab(url, {
-        triggeringPrincipal: SYSTEM_PRINCIPAL,
-      });
-      window.gBrowser.selectedTab = tab;
-      this.closeCommand();
+      const tab = this.addWebTab(value, undefined, postData);
+      if (tab) {
+        window.gBrowser.selectedTab = tab;
+        this.closeCommand();
+        return;
+      }
     } catch (error) {
-      console.error("[Primitive] Failed to open URL", error);
-      this.notify("Could not open that URL.");
+      console.warn("[Primitive] Could not open web page", error);
+    }
+    this.notify("Enter an HTTP or HTTPS web address.");
+  }
+
+  openInput(value) {
+    this.openUrl(webURL(value, true));
+  }
+
+  openBuiltin(page) {
+    if (BUILTIN_PAGES.has(page)) {
+      window.gBrowser.selectedTab = window.gBrowser.addTrustedTab(page);
+      this.closeCommand();
     }
   }
 
   newTab() {
-    try {
-      const tab = window.gBrowser.addTab("about:newtab", {
-        triggeringPrincipal: SYSTEM_PRINCIPAL,
-      });
-      window.gBrowser.selectedTab = tab;
-      this.closeCommand();
-    } catch (error) {
-      console.error("[Primitive] Failed to create tab", error);
-    }
+    this.openBuiltin("about:newtab");
   }
 
   focusAddressBar() {
@@ -419,7 +415,12 @@ class PrimitiveBrowserShell {
     const brand = node("div", { class: "primitive-brand" }, [
       node("div", { class: "primitive-brand__mark", text: "P" }),
       node("div", { class: "primitive-brand__copy" }, [
-        node("div", { class: "primitive-brand__title", text: "Primitive" }),
+        node("div", {
+          class: "primitive-brand__title",
+          text: this.store.temporary
+            ? "Primitive · Temporary window"
+            : "Primitive",
+        }),
         node("div", {
           class: "primitive-brand__subtitle",
           text: page.host || "Browser workspace",
@@ -699,8 +700,8 @@ class PrimitiveBrowserShell {
 
   saveCurrentPage() {
     const page = this.currentPage();
-    if (!page.url || page.url === "about:blank") {
-      this.notify("There is no page to save yet.");
+    if (!webURL(page.url)) {
+      this.notify("Open an HTTP or HTTPS page to save it.");
       return;
     }
     const pages = this.store.read("pages", []);
@@ -1088,6 +1089,10 @@ class PrimitiveBrowserShell {
   }
 
   addCanvasNode(kind, title, url = "") {
+    if (kind === "web" && !webURL(url)) {
+      this.notify("Open an HTTP or HTTPS page to add it to Canvas.");
+      return false;
+    }
     const nodes = this.store.read("canvasNodes", []);
     const index = nodes.length;
     nodes.push({
@@ -1100,6 +1105,7 @@ class PrimitiveBrowserShell {
     });
     this.store.write("canvasNodes", nodes.slice(-100));
     this.renderCanvas();
+    return true;
   }
 
   renderCanvas() {
@@ -1268,7 +1274,7 @@ class PrimitiveBrowserShell {
       case "help":
         this.terminalLines.push(
           "help              show commands",
-          "open <url>        open a website or about: page",
+          "open <url>        open a website or search",
           "new               open a new tab",
           "save              save the current page to Notes",
           "panel <surface>   home | ask | notes | deploy | flows | canvas | terminal",
@@ -1281,7 +1287,7 @@ class PrimitiveBrowserShell {
       case "open":
         if (argument) {
           this.terminalLines.push(`Opening ${argument}`);
-          this.openUrl(argument);
+          this.openInput(argument);
         } else {
           this.terminalLines.push("Usage: open <url>");
         }
@@ -1398,7 +1404,7 @@ class PrimitiveBrowserShell {
             icon: "↗",
             title: `Open ${value}`,
             detail: "Navigate directly",
-            run: () => this.openUrl(value),
+            run: () => this.openInput(value),
           },
           0,
           true
@@ -1509,7 +1515,7 @@ class PrimitiveBrowserShell {
       } else {
         const value = this.commandInput?.value.trim();
         if (value) {
-          this.openUrl(value);
+          this.openInput(value);
         }
       }
     } else if (event.key === "Escape") {

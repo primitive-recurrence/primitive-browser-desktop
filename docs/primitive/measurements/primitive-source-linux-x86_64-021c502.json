@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-12-10T06:12:20.791339+00:00",
+  "source": "021c50277eea4247d3e148d63e2ae004050bc1cf",
+  "archive_sha256": "63325f562c6d29ebb57e30c05aced8dde298acb4dd8b809c7b51dfd6d594b1ed",
+  "archive_bytes": 95062208,
+  "package_regular_file_bytes": 319157783,
+  "member": "zen/libxul.so",
+  "installed_member_bytes": 165243672,
+  "member_sha256": "3d5c464ccb23fcfb6ddbe1212515b88e70d7ace1be6bb36f4c91db6fdcb80cab",
+  "system": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+  "python": "3.14.4",
+  "measurement_scope": "single-threaded library encoding; verification excluded",
+  "whole_system_joules": null,
+  "passes": [
+    {
+      "codec": "gzip-6",
+      "completed_input_bytes": 165243672,
+      "encoded_bytes": 65593215,
+      "encoding_elapsed_ns": 6267388679,
+      "cpu_package_counters": [],
+      "roundtrip_sha256": "3d5c464ccb23fcfb6ddbe1212515b88e70d7ace1be6bb36f4c91db6fdcb80cab"
+    },
+    {
+      "codec": "xz-6",
+      "completed_input_bytes": 165243672,
+      "encoded_bytes": 46399384,
+      "encoding_elapsed_ns": 67921847731,
+      "cpu_package_counters": [],
+      "roundtrip_sha256": "3d5c464ccb23fcfb6ddbe1212515b88e70d7ace1be6bb36f4c91db6fdcb80cab"
+    },
+    {
+      "codec": "xz-x86-6",
+      "completed_input_bytes": 165243672,
+      "encoded_bytes": 45217844,
+      "encoding_elapsed_ns": 57988494135,
+      "cpu_package_counters": [],
+      "roundtrip_sha256": "3d5c464ccb23fcfb6ddbe1212515b88e70d7ace1be6bb36f4c91db6fdcb80cab"
+    }
+  ],
+  "run_url": "https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48482336526",
+  "acceptance": "The native shell and private-note assertions passed in mochitest. Toolbar overflow raced a closed window, and the packaged default renderer terminated under the separate GeckoDriver gate."
+}

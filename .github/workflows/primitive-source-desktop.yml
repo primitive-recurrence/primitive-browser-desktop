@@ -1,0 +1,118 @@
+name: Package the compiled Primitive desktop for Linux X11
+on:
+  workflow_run:
+    workflows: ['Primitive Browser full build']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Source-build run for packaging
+        required: true
+  push:
+    branches: ['primitive/**']
+    paths: ['scripts/linux/Start-Primitive', 'scripts/tests/primitive_linux_launcher.py', '.github/workflows/primitive-source-desktop.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && startsWith(github.event.workflow_run.head_branch, 'primitive/')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Locate the source artifact for this branch
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED: ${{ inputs.run_id || github.event.workflow_run.id }}
+        run: |
+          id="$REQUESTED"
+          if [ -z "$id" ]; then
+            id="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/artifacts" -f name=primitive-browser-v0.1-linux-x86_64 -f per_page=100 | jq -er --arg branch "$GITHUB_REF_NAME" 'first(.artifacts[] | select(.workflow_run.head_branch == $branch and (.expired | not))) | .workflow_run.id')"
+          fi
+          [[ "$id" =~ ^[0-9]+$ ]]
+          echo "run=$id" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: primitive-browser-v0.1-linux-x86_64
+          run-id: ${{ steps.build.outputs.run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/source-package
+      - name: Verify source build and add the dedicated desktop launcher
+        working-directory: ${{ runner.temp }}/source-package
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, shutil, tarfile
+          from pathlib import Path
+          meta = json.loads(next(Path().glob("*.metadata.json")).read_text())
+          source = Path(meta["archive"])
+          with source.open("rb") as stream:
+              assert hashlib.file_digest(stream, "sha256").hexdigest() == meta["sha256"]
+          print("SOURCE_ARCHIVE " + json.dumps({"commit": meta["build_commit"], "sha256": meta["sha256"], "archive": source.name}))
+          root = Path(os.environ["RUNNER_TEMP"]) / "primitive-desktop"
+          root.mkdir()
+          with tarfile.open(source) as archive:
+              archive.extractall(root, filter="data")
+          launcher = root / "Start-Primitive"
+          shutil.copyfile(Path(os.environ["GITHUB_WORKSPACE"]) / "scripts/linux/Start-Primitive", launcher)
+          launcher.chmod(0o755)
+          prefs = root / "zen/defaults/pref/primitive-preview-renderer.js"
+          prefs.parent.mkdir(parents=True, exist_ok=True)
+          prefs.write_text('pref("gfx.webrender.all", true);\npref("gfx.webrender.software", false);\npref("gfx.webrender.reject-software-driver", false);\n')
+          shutil.copyfile("primitive-engine-size.json", root/"source-engine-size.json")
+          shutil.copyfile(next(Path().glob("*.metadata.json")), root/"source-build.json")
+          PY
+      - name: Launch the actual packaged command and follow a local link unattended
+        run: python3 scripts/tests/primitive_linux_launcher.py "$RUNNER_TEMP/primitive-desktop/Start-Primitive"
+      - name: Verify the seven panels, ordinary navigation and private windows in the desktop
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          MOZ_WEBRENDER: '1'
+        run: xvfb-run -a python3 scripts/tests/primitive_zen_preview.py "$RUNNER_TEMP/primitive-desktop/zen/zen" --mesa-x11
+      - name: Measure matched transfer encodings on the complete desktop
+        working-directory: ${{ runner.temp }}
+        run: |
+          tar -cf primitive-source-desktop-baseline.tar primitive-desktop
+          PYTHONPATH="$GITHUB_WORKSPACE/scripts" python3 - <<'PY'
+          import json, subprocess, time
+          from pathlib import Path
+          from primitive_engine_size import PackageEnergy
+
+          source = Path("primitive-source-desktop-baseline.tar")
+          meter = PackageEnergy()
+          started = time.perf_counter_ns()
+          with source.open("rb") as raw, Path(str(source) + ".xz").open("wb") as out:
+              with subprocess.Popen(["xz", "-T2", "-6", "--stdout"], stdin=subprocess.PIPE, stdout=out) as encoder:
+                  while chunk := raw.read(1024 * 1024):
+                      encoder.stdin.write(chunk)
+                      meter.sample()
+                  encoder.stdin.close()
+                  if encoder.wait() != 0:
+                      raise RuntimeError("xz failed to encode the baseline")
+          stats = {"encode_ns": time.perf_counter_ns() - started, "encode_cpu_package_counters": meter.receipt()}
+          Path("baseline-observation.json").write_text(json.dumps(stats))
+          PY
+          python3 "$GITHUB_WORKSPACE/scripts/primitive_preview_size.py" "$PWD/primitive-source-desktop-baseline.tar.xz" "$PWD/desktop-comparison"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("desktop-comparison/size.json")
+          report = json.loads(path.read_text())
+          baseline = report["passes"][0]
+          assert baseline["method"] == "packaged-xz"
+          baseline.update(json.loads(Path("baseline-observation.json").read_text()))
+          path.write_text(json.dumps(report, indent=2) + "\n")
+          print("DESKTOP_COMPARISON " + json.dumps(report))
+          PY
+          cp desktop-comparison/primitive-zen-compact-linux-x86_64.tar.xz primitive-source-desktop-linux-x86_64.tar.xz
+          sha256sum primitive-source-desktop-linux-x86_64.tar.xz
+          stat -c 'SOURCE_DESKTOP_TRANSFER %s bytes' primitive-source-desktop-linux-x86_64.tar.xz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: primitive-source-desktop-linux-x86_64
+          path: |
+            ${{ runner.temp }}/primitive-source-desktop-linux-x86_64.tar.xz
+            ${{ runner.temp }}/desktop-comparison/size.json
+          if-no-files-found: error
+          retention-days: 14

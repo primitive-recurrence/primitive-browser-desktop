@@ -1,0 +1,72 @@
+{
+  "schema": "primitive.browser-headless-profile-comparison/1",
+  "source": "90179c89a211d8a71420b7746cff8d689931ef08",
+  "run_url": "https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48490649400",
+  "measurement": "Same archived engine and native shell on the hosted Linux runner, a new GeckoDriver profile per attempt. Further repetitions require an initial pass.",
+  "whole_system_joules": null,
+  "runs": [
+    {
+      "settings": "default",
+      "prefs": {},
+      "repetition": 1,
+      "exit": 1,
+      "elapsed_ns": 5588272506,
+      "completed_two_private_windows": false
+    },
+    {
+      "settings": "without-native-compositor",
+      "prefs": {
+        "gfx.webrender.compositor": false
+      },
+      "repetition": 1,
+      "exit": 1,
+      "elapsed_ns": 3627380910,
+      "completed_two_private_windows": false
+    },
+    {
+      "settings": "software-draw",
+      "prefs": {
+        "gfx.webrender.software": true,
+        "gfx.webrender.compositor": false,
+        "gfx.webrender.scissored-cache-clears.force-enabled": true
+      },
+      "repetition": 1,
+      "exit": 1,
+      "elapsed_ns": 2625493634,
+      "completed_two_private_windows": false
+    },
+    {
+      "settings": "full-frame",
+      "prefs": {
+        "gfx.webrender.max-partial-present-rects": 0,
+        "gfx.webrender.allow-partial-present-buffer-age": false
+      },
+      "repetition": 1,
+      "exit": 1,
+      "elapsed_ns": 3429758674,
+      "completed_two_private_windows": false
+    },
+    {
+      "settings": "unaccelerated-widget",
+      "prefs": {
+        "gfx.webrender.unaccelerated-widget.force": true
+      },
+      "repetition": 1,
+      "exit": 1,
+      "elapsed_ns": 2628814433,
+      "completed_two_private_windows": false
+    },
+    {
+      "settings": "blank-start",
+      "prefs": {
+        "browser.startup.page": 0,
+        "browser.startup.homepage": "about:blank",
+        "browser.newtabpage.enabled": false
+      },
+      "repetition": 1,
+      "exit": 1,
+      "elapsed_ns": 2623790028,
+      "completed_two_private_windows": false
+    }
+  ]
+}

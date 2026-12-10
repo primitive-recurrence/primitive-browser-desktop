@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Primitive Page Map</title>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <main>
+    <h1 id="title">Page map</h1>
+    <p id="status" role="status">Reading this page…</p>
+    <section id="result" hidden>
+      <label for="links">Link to open</label>
+      <div class="row">
+        <select id="links"></select>
+        <button id="open" type="button">Open</button>
+      </div>
+      <label for="map">Page map JSON</label>
+      <textarea id="map" rows="7" readonly spellcheck="false"></textarea>
+      <button id="copy" type="button">Copy page map</button>
+    </section>
+  </main>
+</body>
+</html>

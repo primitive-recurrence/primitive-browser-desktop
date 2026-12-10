@@ -1,0 +1,54 @@
+name: Package and launch Zen developer preview
+on:
+  push:
+    branches: ["primitive/**"]
+    paths:
+      - ".github/workflows/primitive-zen-preview.yml"
+      - "scripts/primitive_zen_preview.py"
+      - "scripts/primitive_omnijar.py"
+      - "scripts/primitive_preview_size.py"
+      - "scripts/tests/primitive_zen_preview.py"
+      - "src/zen/primitive/**"
+      - "src/zen/common/ZenPreloadedScripts.js"
+      - "src/browser/base/content/zen-assets.inc.xhtml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and extract upstream Zen
+        run: |
+          curl --fail --silent --show-error --location --retry 3 -o "$RUNNER_TEMP/zen.tar.xz" https://github.com/zen-browser/desktop/releases/download/1.22b/zen.linux-x86_64.tar.xz
+          echo "41e725c82a2bee91a351c5fe8f8771f8e2748c7f323ebbb0138dbeaae84afbb8  $RUNNER_TEMP/zen.tar.xz" | sha256sum --check
+          tar -C "$RUNNER_TEMP" -xf "$RUNNER_TEMP/zen.tar.xz"
+          cat "$RUNNER_TEMP/zen/platform.ini"
+      - name: Apply the checked-out browser shell
+        run: python3 scripts/primitive_zen_preview.py "$RUNNER_TEMP/zen"
+      - name: Launch preview and check native browsing and private windows
+        run: xvfb-run -a python3 scripts/tests/primitive_zen_preview.py "$RUNNER_TEMP/zen/zen"
+      - name: Package verified preview
+        env:
+          PRIMITIVE_BUILD_SHA: ${{ github.sha }}
+        run: |
+          tar -C "$RUNNER_TEMP" -c zen | xz -T2 -6 > primitive-zen-preview-linux-x86_64.tar.xz
+          python3 scripts/primitive_artifact_check.py primitive-zen-preview-linux-x86_64.tar.xz --output preview-metadata.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: primitive-zen-preview-linux-x86_64
+          path: |
+            primitive-zen-preview-linux-x86_64.tar.xz
+            preview-metadata.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Compare two lossless repacks with the entire runnable baseline
+        run: python3 scripts/primitive_preview_size.py primitive-zen-preview-linux-x86_64.tar.xz compact
+      - uses: actions/upload-artifact@v4
+        with:
+          name: primitive-zen-compact-linux-x86_64
+          path: compact/
+          if-no-files-found: error
+          retention-days: 14

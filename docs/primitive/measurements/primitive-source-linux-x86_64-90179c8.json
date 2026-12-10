@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-12-10T06:45:34.213383+00:00",
+  "source": "90179c89a211d8a71420b7746cff8d689931ef08",
+  "archive_sha256": "3aed0eb860c587fe736702451ee87c7500ab0cd2f05bdb2c5a395fe24545fc35",
+  "archive_bytes": 95069100,
+  "package_regular_file_bytes": 319157642,
+  "member": "zen/libxul.so",
+  "installed_member_bytes": 165243544,
+  "member_sha256": "b7812752494f737a5497ea56c0c9008b9a510969cb2408581c410ab48f074984",
+  "system": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+  "python": "3.14.4",
+  "measurement_scope": "single-threaded library encoding; verification excluded",
+  "whole_system_joules": null,
+  "passes": [
+    {
+      "codec": "gzip-6",
+      "completed_input_bytes": 165243544,
+      "encoded_bytes": 65593822,
+      "encoding_elapsed_ns": 7352234933,
+      "cpu_package_counters": [],
+      "roundtrip_sha256": "b7812752494f737a5497ea56c0c9008b9a510969cb2408581c410ab48f074984"
+    },
+    {
+      "codec": "xz-6",
+      "completed_input_bytes": 165243544,
+      "encoded_bytes": 46395164,
+      "encoding_elapsed_ns": 80480912569,
+      "cpu_package_counters": [],
+      "roundtrip_sha256": "b7812752494f737a5497ea56c0c9008b9a510969cb2408581c410ab48f074984"
+    },
+    {
+      "codec": "xz-x86-6",
+      "completed_input_bytes": 165243544,
+      "encoded_bytes": 45231412,
+      "encoding_elapsed_ns": 78257470149,
+      "cpu_package_counters": [],
+      "roundtrip_sha256": "b7812752494f737a5497ea56c0c9008b9a510969cb2408581c410ab48f074984"
+    }
+  ],
+  "source_run": "https://github.com/primitive-recurrence/primitive-browser-desktop/actions/runs/48486058053",
+  "acceptance": {
+    "x11_mesa": "passed seven panels, web navigation and private windows",
+    "mochitest": "12 of 12 subtests passed, 0 unexpected",
+    "headless_webdriver": "failed session startup on the hosted runner",
+    "disposition": "Depth-only quad-clear simplification did not fix the standalone headless failure. Removed from the source branch before promotion."
+  }
+}

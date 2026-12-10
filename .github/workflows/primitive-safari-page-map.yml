@@ -1,0 +1,45 @@
+name: Package and test the Safari page map
+on:
+  push:
+    branches: ["primitive/**", "port/safari-page-map"]
+    paths: ["extensions/primitive-page-map/**", "scripts/tests/primitive_safari_map.py", ".github/workflows/primitive-safari-page-map.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate and build the macOS developer extension
+        run: |
+          packager=safari-web-extension-packager
+          if ! xcrun --find "$packager" >/dev/null 2>&1; then
+            packager=safari-web-extension-converter
+          fi
+          xcrun "$packager" "$GITHUB_WORKSPACE/extensions/primitive-page-map" --app-name PrimitivePageMap --bundle-identifier org.primitiverecurrence.PageMap --project-location "$RUNNER_TEMP/safari-project" --macos-only --swift --copy-resources --no-prompt --no-open
+          project="$(find "$RUNNER_TEMP/safari-project" -name '*.xcodeproj' -type d -print -quit)"
+          test -n "$project"
+          xcodebuild -quiet -project "$project" -scheme PrimitivePageMap -configuration Debug -derivedDataPath "$RUNNER_TEMP/safari-build" CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/safari-build/Build/Products/Debug/PrimitivePageMap.app"
+          plugin="$(find "$app/Contents/PlugIns" -name '*.appex' -type d -print -quit)"
+          test -n "$plugin"
+          for item in manifest.json observe.js popup.js popup.html selection.mjs; do
+            test -f "$plugin/Contents/Resources/$item"
+          done
+          ditto -c -k --sequesterRsrc --keepParent "$app" safari-developer-app.zip
+          ditto -c -k --keepParent "$(dirname "$project")" safari-xcode-project.zip
+      - name: Exercise the observation in native Safari
+        run: |
+          sudo safaridriver --enable
+          python3 scripts/tests/primitive_safari_map.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: primitive-page-map-safari-developer
+          path: |
+            safari-developer-app.zip
+            safari-xcode-project.zip
+            safari-test.json
+          if-no-files-found: error
+          retention-days: 14

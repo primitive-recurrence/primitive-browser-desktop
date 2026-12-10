@@ -1,0 +1,46 @@
+name: Test portable page map
+
+on:
+  push:
+    branches: ["primitive/**"]
+    paths:
+      - "extensions/primitive-page-map/**"
+      - "scripts/tests/primitive_page_map.cjs"
+      - ".github/workflows/primitive-page-map.yml"
+  pull_request:
+    branches: [dev]
+    paths:
+      - "extensions/primitive-page-map/**"
+      - "scripts/tests/primitive_page_map.cjs"
+      - ".github/workflows/primitive-page-map.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  browsers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install browser test drivers
+        run: |
+          npm install --prefix "$RUNNER_TEMP/page-map-tools" --no-audit --no-fund playwright@1.65.2
+          "$RUNNER_TEMP/page-map-tools/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          sudo apt-get install -y xclip xdotool openbox scrot
+          geckodriver --version
+      - name: Test observations and installed add-ons
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/page-map-tools/node_modules"
+          xvfb-run -a bash -c 'openbox >/dev/null 2>&1 & exec node scripts/tests/primitive_page_map.cjs'
+      - name: Package the tested extension
+        working-directory: extensions/primitive-page-map
+        run: zip -q "$RUNNER_TEMP/primitive-page-map.zip" manifest.json observe.js popup.js popup.html popup.css selection.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: primitive-page-map
+          path: ${{ runner.temp }}/primitive-page-map.zip
+          if-no-files-found: error

@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Primitive Page Map",
+  "version": "0.1.0",
+  "description": "Read a compact map of the current page and follow a link by its number.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_title": "Read this page with Primitive",
+    "default_popup": "popup.html",
+    "default_area": "navbar"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+Y"
+      }
+    }
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "page-map@primitive.invalid",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  }
+}

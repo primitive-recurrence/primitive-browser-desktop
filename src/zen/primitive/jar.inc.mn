@@ -6,6 +6,7 @@
 # New Primitive-owned files are kept separate from Zen/Firefox source so the
 # browser can track upstream without burying product logic in vendor patches.
 
+        content/browser/primitive/PrimitiveBrowserData.mjs                       (../../zen/primitive/PrimitiveBrowserData.mjs)
         content/browser/primitive/PrimitiveShell.mjs                              (../../zen/primitive/PrimitiveShell.mjs)
         content/browser/primitive/PrimitiveCapture.mjs                            (../../zen/primitive/PrimitiveCapture.mjs)
         content/browser/primitive/PrimitiveExperience.mjs                         (../../zen/primitive/PrimitiveExperience.mjs)
