@@ -66,4 +66,18 @@ jobs:
               print("Startup crash annotations", {k: data[k] for k in ("MozCrashReason","ProcessType","Notes","StartupCrash","LastInteractionDuration","GraphicsCriticalError","OOMAllocationSize") if k in data})
           PY
       - name: Exercise packaged browser and private windows
-        run: xvfb-run -a python3 scripts/tests/primitive_zen_preview.py "$RUNNER_TEMP/package/unpacked/zen/zen"
+        run: |
+          export MINIDUMP_SAVE_PATH="$RUNNER_TEMP/gecko-crashes"
+          mkdir -p "$MINIDUMP_SAVE_PATH"
+          xvfb-run -a python3 scripts/tests/primitive_zen_preview.py "$RUNNER_TEMP/package/unpacked/zen/zen"
+      - name: Read startup crash annotations
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          for path in (Path(os.environ["RUNNER_TEMP"]) / "gecko-crashes").glob("*.extra"):
+              data = json.loads(path.read_text())
+              print("Driver crash annotations", {k: data[k] for k in ("MozCrashReason", "ProcessType", "Notes", "StartupCrash", "GraphicsCriticalError", "OOMAllocationSize") if k in data})
+          PY
+

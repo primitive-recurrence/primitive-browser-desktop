@@ -14,6 +14,9 @@ on:
       - "configs/linux/mozconfig"
       - "scripts/primitive_artifact_check.py"
       - "scripts/primitive_omnijar.py"
+      - "scripts/tests/primitive_zen_preview.py"
+      - "locales/en-US/browser/**"
+      - "scripts/copy_language_pack.py"
       - "src/zen/common/ZenPreloadedScripts.js"
       - "src/browser/base/content/zen-assets.inc.xhtml"
       - "src/browser/base/content/zen-assets.jar.inc.mn"
@@ -31,6 +34,9 @@ on:
       - "configs/linux/mozconfig"
       - "scripts/primitive_artifact_check.py"
       - "scripts/primitive_omnijar.py"
+      - "scripts/tests/primitive_zen_preview.py"
+      - "locales/en-US/browser/**"
+      - "scripts/copy_language_pack.py"
       - "src/zen/common/ZenPreloadedScripts.js"
       - "src/browser/base/content/zen-assets.inc.xhtml"
       - "src/browser/base/content/zen-assets.jar.inc.mn"
@@ -104,6 +110,9 @@ jobs:
       - name: Import Primitive patches
         run: npm run import
 
+      - name: Install the fork's en-US browser localization
+        run: python3 scripts/copy_language_pack.py en-US
+
       - name: Explain license scope
         run: |
           echo "Skipping repo-wide surfer license-check as a release blocker."
@@ -114,6 +123,7 @@ jobs:
         run: npm run build
 
       - name: Package the tested compiler output
+        id: package
         working-directory: engine
         run: |
           ./mach package
@@ -166,4 +176,6 @@ jobs:
           xvfb-run -a python3 scripts/tests/primitive_zen_preview.py "$binary"
 
       - name: Check native navigation and private-window isolation
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        timeout-minutes: 15
         run: xvfb-run -a npm test -- primitive --headless

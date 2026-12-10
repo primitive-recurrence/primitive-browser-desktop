@@ -15,6 +15,8 @@ from pathlib import Path
 from primitive_omnijar import open_omnijar
 
 EXPECTED_PRIMITIVE_ENTRIES = {
+    "localization/en-US/browser/zen-general.ftl",
+    "localization/en-US/browser/browser.ftl",
     "chrome/browser/content/browser/primitive/PrimitiveShell.mjs",
     "chrome/browser/content/browser/primitive/PrimitiveBrowserData.mjs",
     "chrome/browser/content/browser/primitive/PrimitiveExperience.mjs",
