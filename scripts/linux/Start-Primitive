@@ -1,0 +1,16 @@
+#!/bin/sh
+# This Source Code Form is subject to the terms of the Mozilla Public License,
+# v. 2.0. A copy is available at https://mozilla.org/MPL/2.0/.
+set -eu
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if [ "${1:-}" = "--virtual-display" ]; then
+    shift
+    exec xvfb-run -a "$root/Start-Primitive" "$@"
+fi
+
+profile="${XDG_CONFIG_HOME:-$HOME/.config}/primitive-zen-preview/Profile"
+mkdir -p -- "$profile"
+# This preview uses the Mesa X11 path exercised by the native browser tests.
+export GDK_BACKEND=x11 MOZ_ENABLE_WAYLAND=0 MOZ_WEBRENDER=1 LIBGL_ALWAYS_SOFTWARE=1
+exec "$root/zen/zen" --no-remote --profile "$profile" "$@"
