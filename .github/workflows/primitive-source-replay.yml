@@ -1,20 +1,13 @@
-name: Primitive source package replay
-
+name: Replay a source-built Primitive browser
 on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: Source build run containing the Linux artifact
+        description: Full Linux source-build run ID
         required: true
-        default: '48475970183'
-  push:
-    branches: [primitive/browser-v0.1-repair-and-size]
-    paths: ['.github/workflows/primitive-source-replay.yml']
-
 permissions:
   contents: read
   actions: read
-
 jobs:
   launch:
     runs-on: ubuntu-latest
@@ -24,190 +17,21 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: primitive-browser-v0.1-linux-x86_64
-          run-id: ${{ inputs.run_id || '48475970183' }}
+          run-id: ${{ inputs.run_id }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/package
-      - name: Verify exact archive and inspect packaged locales
+      - name: Check the archive against its build receipt
         working-directory: ${{ runner.temp }}/package
         run: |
           python3 - <<'PY'
+          import hashlib, json, tarfile
           from pathlib import Path
-          import hashlib, json, os, sys, tarfile
-          sys.path.insert(0, str(Path(os.environ["GITHUB_WORKSPACE"]) / "scripts"))
-          from primitive_omnijar import open_omnijar
           metadata = json.loads(next(Path().glob("*.metadata.json")).read_text())
           archive = Path(metadata["archive"])
-          with archive.open("rb") as raw:
-              assert hashlib.file_digest(raw, "sha256").hexdigest() == metadata["sha256"]
-          with tarfile.open(archive) as tar:
-              tar.extractall(path="unpacked", filter="data")
-          for path in sorted(Path("unpacked").rglob("omni.ja")):
-              with open_omnijar(path.read_bytes()) as omni:
-                  entries = omni.namelist()
-                  fluent = [n for n in entries if n.endswith(".ftl") and "/en-US/" in n]
-                  print(path, "entries", len(entries), "en-US Fluent files", len(fluent))
-                  for suffix in ("/browser.ftl", "/zen-general.ftl", "/branding/brand.ftl"):
-                      print(suffix, [n for n in fluent if n.endswith(suffix)][:5])
+          with archive.open("rb") as stream:
+              assert hashlib.file_digest(stream, "sha256").hexdigest() == metadata["sha256"]
+          with tarfile.open(archive) as source:
+              source.extractall(path="unpacked", filter="data")
           PY
-      - name: Collect direct startup diagnostics
-        working-directory: ${{ runner.temp }}/package
-        run: |
-          mkdir -p direct-profile
-          set +e
-          timeout --kill-after=5 12s xvfb-run -a env MOZ_CRASHREPORTER=1 MOZ_CRASHREPORTER_NO_REPORT=1 MOZ_CRASHREPORTER_SHUTDOWN=1 ./unpacked/zen/zen -no-remote -headless -profile "$PWD/direct-profile" about:blank > direct.log 2>&1
-          echo "Direct startup exit $?"
-          set -e
-          tail -65 direct.log
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          for path in Path("direct-profile").rglob("*.extra"):
-              data = json.loads(path.read_text())
-              print("Startup crash annotations", {k: data[k] for k in ("MozCrashReason","ProcessType","Notes","StartupCrash","LastInteractionDuration","GraphicsCriticalError","OOMAllocationSize") if k in data})
-          PY
-      - name: Exercise packaged browser and private windows
-        run: |
-          export MINIDUMP_SAVE_PATH="$RUNNER_TEMP/gecko-crashes"
-          mkdir -p "$MINIDUMP_SAVE_PATH"
-          xvfb-run -a python3 scripts/tests/primitive_zen_preview.py "$RUNNER_TEMP/package/unpacked/zen/zen"
-      - name: Read startup crash annotations
-        if: failure()
-        run: |
-          python3 - <<'PY'
-          import json, os
-          from pathlib import Path
-          directory = Path(os.environ["RUNNER_TEMP"]) / "gecko-crashes"
-          import re
-          for dump in directory.glob("*.dmp"):
-              paths = sorted({p.decode("ascii") for p in re.findall(rb"[A-Za-z0-9_/.-]{5,200}\.rs\b", dump.read_bytes())})
-              print("Rust call-site paths in crash stacks:", paths[:120])
-          for path in directory.glob("*.extra"):
-              data = json.loads(path.read_text())
-              print("Driver crash annotations", {k: data[k] for k in ("MozCrashReason", "ProcessType", "Notes", "StartupCrash", "GraphicsCriticalError", "OOMAllocationSize") if k in data})
-          PY
-
-      - name: Identify the browser renderer's reported Rust source line
-        if: failure()
-        working-directory: ${{ runner.temp }}
-        run: |
-          curl -fsSLo stackwalk.tar.xz https://github.com/rust-minidump/rust-minidump/releases/download/v0.28.1/minidump-stackwalk-x86_64-unknown-linux-gnu.tar.xz
-          echo '62711f554c3fb0e4ca553120b64961a0791e6895008f62be9e699929758cabf7  stackwalk.tar.xz' | sha256sum --check
-          mkdir stackwalk
-          tar -xf stackwalk.tar.xz -C stackwalk
-          driver="$(find stackwalk -name minidump-stackwalk -type f -print -quit)"
-          dump="$(find gecko-crashes -name '*.dmp' -type f -print -quit)"
-          if [ -n "$dump" ]; then
-            "$driver" --json "$dump" > trace.json
-            python3 - <<'PY'
-          import json
-          data = json.load(open("trace.json"))
-          thread = data.get("crashing_thread") or {}
-          frames = thread.get("frames", []) if isinstance(thread, dict) else []
-          registers = frames[0].get("registers", {}) if frames else {}
-          values = {k: int(v, 16) if isinstance(v, str) else v for k, v in registers.items()}
-          print("Reported source-line candidates", [v for v in values.values() if isinstance(v,int) and 450 <= v <= 2400])
-          print("Renderer crash top frames", [(f.get("module"), f.get("function")) for f in frames[:12]])
-          PY
-          fi
-      - name: Check the missing Zen locales against the failed package
-        if: failure()
-        working-directory: ${{ runner.temp }}/package
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import os, sys, zipfile
-          root = Path(os.environ["GITHUB_WORKSPACE"])
-          sys.path.insert(0, str(root / "scripts"))
-          from primitive_omnijar import open_omnijar
-          target = Path("unpacked/zen/browser/omni.ja")
-          base = root / "locales/en-US/browser/browser"
-          replacements = {"localization/en-US/browser/" + path.relative_to(base).as_posix(): path for path in base.rglob("*.ftl")}
-          assert "localization/en-US/browser/zen-general.ftl" in replacements
-          with open_omnijar(target.read_bytes()) as archive:
-              missing = replacements.keys() - set(archive.namelist())
-              if not missing:
-                  raise SystemExit("Package already contains the Zen Fluent resources.")
-              print("Testing inclusion of", len(missing), "previously missing resources")
-              temporary = target.with_suffix(".diagnostic")
-              with zipfile.ZipFile(temporary, "w") as out:
-                  for item in archive.infolist():
-                      out.writestr(item, replacements[item.filename].read_bytes() if item.filename in replacements else archive.read(item))
-                  for name in sorted(missing):
-                      out.writestr(name, replacements[name].read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
-          temporary.replace(target)
-          PY
-          xvfb-run -a python3 "$GITHUB_WORKSPACE/scripts/tests/primitive_zen_preview.py" "$RUNNER_TEMP/package/unpacked/zen/zen"
-      - name: Exercise a windowed X11 browser for comparison
-        if: failure()
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          test = Path("scripts/tests/primitive_zen_preview.py").read_text()
-          flag = '"args": ["-headless"]'
-          assert test.count(flag) == 1
-          (Path(os.environ["RUNNER_TEMP"]) / "windowed-acceptance.py").write_text(test.replace(flag, '"args": []'))
-          PY
-          xvfb-run -a python3 "$RUNNER_TEMP/windowed-acceptance.py" "$RUNNER_TEMP/package/unpacked/zen/zen"
-      - name: Inspect the shipped Firefox source beside its call site
-        if: failure()
-        uses: actions/cache/restore@v5
-        with:
-          path: .surfer/engine/
-          key: primitive-surfer-engine-${{ hashFiles('surfer.json') }}
-      - name: Verify hosted source revision and software clear configuration
-        if: failure()
-        run: |
-          mkdir -p .surfer/engine
-          if [ ! -f .surfer/engine/firefox-155.0.1.source.tar.xz ]; then
-            curl -fsSLo .surfer/engine/firefox-155.0.1.source.tar.xz https://archive.mozilla.org/pub/firefox/releases/155.0.1/source/firefox-155.0.1.source.tar.xz
-          fi
-          if [ -f .surfer/engine/firefox-155.0.1.source.tar.xz ]; then
-            python3 - <<'PY'
-          import tarfile
-          from pathlib import Path
-          suffixes = ("gfx/wr/swgl/src/swgl_fns.rs", "gfx/webrender_bindings/src/bindings.rs", "gfx/wr/webrender/src/device/gl.rs", "gfx/wr/webrender/src/renderer/mod.rs", "gfx/wr/webrender/src/renderer/init.rs")
-          with tarfile.open(".surfer/engine/firefox-155.0.1.source.tar.xz", "r|xz") as archive:
-              found = set()
-              for member in archive:
-                  for suffix in suffixes:
-                      if member.name.endswith("/" + suffix):
-                          lines = archive.extractfile(member).read().decode().splitlines()
-                          found.add(suffix)
-                          if suffix.endswith("swgl_fns.rs"):
-                              for i in range(1633, 1643):
-                                  print(suffix, i+1, lines[i])
-                          else:
-                              for n, line in enumerate(lines, 1):
-                                  if any(token in line for token in ("clear_caches_with_quads:", ".color_mask(", "disable_color_write();", "clear_caches_with_quads =>")):
-                                      print(suffix, n, line.strip())
-                  if len(found) == len(suffixes):
-                      break
-          PY
-          fi
-      - name: Compare the existing scissored-clear path
-        if: failure()
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import os
-          text = Path("scripts/tests/primitive_zen_preview.py").read_text()
-          default = '"browser.shell.checkDefaultBrowser": False'
-          assert text.count(default) == 1
-          test = text.replace(default, default + ', "gfx.webrender.scissored-cache-clears.force-enabled": True')
-          (Path(os.environ["RUNNER_TEMP"]) / "scissored-acceptance.py").write_text(test)
-          PY
-          xvfb-run -a python3 "$RUNNER_TEMP/scissored-acceptance.py" "$RUNNER_TEMP/package/unpacked/zen/zen"
-      - name: Compare the X11 OpenGL renderer
-        if: failure()
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import os
-          text = Path("scripts/tests/primitive_zen_preview.py").read_text()
-          default = '"browser.shell.checkDefaultBrowser": False'
-          assert text.count(default) == 1
-          test = text.replace('"args": ["-headless"]', '"args": []').replace(default, default + ', "gfx.webrender.all": True, "gfx.webrender.software": False, "gfx.webrender.reject-software-driver": False')
-          (Path(os.environ["RUNNER_TEMP"]) / "gl-acceptance.py").write_text(test)
-          PY
-          LIBGL_ALWAYS_SOFTWARE=1 MOZ_WEBRENDER=1 xvfb-run -a python3 "$RUNNER_TEMP/gl-acceptance.py" "$RUNNER_TEMP/package/unpacked/zen/zen"
+      - name: Exercise the browser and private-window isolation
+        run: xvfb-run -a python3 scripts/tests/primitive_zen_preview.py "$RUNNER_TEMP/package/unpacked/zen/zen"
