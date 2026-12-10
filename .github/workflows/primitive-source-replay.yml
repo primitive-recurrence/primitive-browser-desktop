@@ -86,6 +86,29 @@ jobs:
               print("Driver crash annotations", {k: data[k] for k in ("MozCrashReason", "ProcessType", "Notes", "StartupCrash", "GraphicsCriticalError", "OOMAllocationSize") if k in data})
           PY
 
+      - name: Identify the browser renderer's reported Rust source line
+        if: failure()
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLo stackwalk.tar.xz https://github.com/rust-minidump/rust-minidump/releases/download/v0.28.1/minidump-stackwalk-x86_64-unknown-linux-gnu.tar.xz
+          echo '62711f554c3fb0e4ca553120b64961a0791e6895008f62be9e699929758cabf7  stackwalk.tar.xz' | sha256sum --check
+          mkdir stackwalk
+          tar -xf stackwalk.tar.xz -C stackwalk
+          driver="$(find stackwalk -name minidump-stackwalk -type f -print -quit)"
+          dump="$(find gecko-crashes -name '*.dmp' -type f -print -quit)"
+          if [ -n "$dump" ]; then
+            "$driver" --json "$dump" > trace.json
+            python3 - <<'PY'
+          import json
+          data = json.load(open("trace.json"))
+          thread = data.get("crashing_thread") or {}
+          frames = thread.get("frames", []) if isinstance(thread, dict) else []
+          registers = frames[0].get("registers", {}) if frames else {}
+          values = {k: int(v, 16) if isinstance(v, str) else v for k, v in registers.items()}
+          print("Reported source-line candidates", [v for v in values.values() if isinstance(v,int) and 450 <= v <= 2400])
+          print("Renderer crash top frames", [(f.get("module"), f.get("function")) for f in frames[:12]])
+          PY
+          fi
       - name: Check the missing Zen locales against the failed package
         if: failure()
         working-directory: ${{ runner.temp }}/package
